@@ -1,0 +1,9 @@
+Lexel
+
+This distribution uses the following separately distributed libraries. Their licenses apply to their respective artifacts.
+
+Adventure — https://github.com/PaperMC/adventure
+MochaFloats — https://github.com/PlayerAnimationLibrary/mochafloats
+gaml — https://github.com/toxicity188/gaml
+Gson — https://github.com/google/gson
+PlaceholderAPI — https://github.com/PlaceholderAPI/PlaceholderAPI

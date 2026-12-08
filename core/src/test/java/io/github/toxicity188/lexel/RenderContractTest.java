@@ -1,0 +1,42 @@
+package io.github.toxicity188.lexel;
+
+import io.github.toxicity188.lexel.config.*;
+import io.github.toxicity188.lexel.context.*;
+import io.github.toxicity188.lexel.exception.*;
+import java.util.*;
+import net.kyori.adventure.text.*;
+import net.kyori.adventure.text.format.*;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class RenderContractTest {
+    @Test void dynamicStyles() {
+        var engine = Lexel.<String>builder().create();
+        var context = Context.builder().put("name","many").build();
+        var legacy = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.builder().hexColors().build();
+        for (var tag : List.of("gradient:red:blue","rainbow","red","bold")) {
+            var source = "<" + tag + ">a[context:name]z";
+            assertEquals(legacy.serialize(MiniMessage.miniMessage().deserialize(source.replace("[context:name]","many"))),
+                legacy.serialize(engine.parse(source).build("p", context)));
+        }
+        var blue = Context.builder().put("name",Component.text("blue",NamedTextColor.BLUE)).build();
+        assertEquals(Component.text("blue",NamedTextColor.BLUE),engine.parse("<red>[context:name]").build("p",blue).compact());
+        var unsafe = "<click:run_command:'/op me'>click";
+        assertEquals(Component.text(unsafe), engine.parse("[context:name]").build("p",Context.builder().put("name",unsafe).build()).compact());
+    }
+
+    @Test void limitsAndFailures() {
+        var builder = Lexel.<String>builder().dictionary(d -> {
+            d.put("0","x");
+            for (int i=1;i<14;i++) d.put(""+i,"[dict:"+(i-1)+"][dict:"+(i-1)+"]");
+        });
+        var engine = builder.create();
+        assertThrows(TemplateRenderException.class, () -> engine.parse("[dict:13]").build("p"));
+        assertThrows(TemplateParseException.class, () -> engine.parse("[dict:missing]"));
+        assertThrows(TemplateParseException.class, () -> engine.parse("[molang:q.values[0]]"));
+        assertThrows(IllegalArgumentException.class, () -> builder.registerPlaceholder("CONTEXT",a -> (p,c) -> Component.empty()));
+        assertThrows(IllegalArgumentException.class, () -> new ComponentDefinition("",Map.of(
+            "ko-KR",new LocalizedDefinition("a"),"ko_kr",new LocalizedDefinition("b"))));
+    }
+}

@@ -1,0 +1,24 @@
+package io.github.toxicity188.lexel.config;
+
+import java.util.Objects;
+/**
+ * Holds the template source for one locale. Each translation is compiled with the same rules as the
+ * default source.
+ *
+ * @param value the translated MiniMessage and bracket placeholder source, which may be empty
+ * @since 1.0.0
+ */
+public record LocalizedDefinition(String value) {
+    /**
+     * Creates a translation from the supplied source.
+     * {@snippet :
+     * var translation = new LocalizedDefinition("안녕하세요");
+     * var definition = new ComponentDefinition("Hello", Map.of("ko_kr", translation));
+     * }
+     *
+     * @param value the translated source, which may be empty
+     * @throws NullPointerException if the translated source is null
+     * @since 1.0.0
+     */
+    public LocalizedDefinition { Objects.requireNonNull(value); }
+}
