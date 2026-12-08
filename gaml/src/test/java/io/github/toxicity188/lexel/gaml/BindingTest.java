@@ -1,3 +1,10 @@
+/*
+ * This source file is part of Lexel.
+ * Copyright (c) 2026 toxicity188
+ * SPDX-License-Identifier: MIT
+ * See LICENSE.md for the full license text.
+ */
+
 package io.github.toxicity188.lexel.gaml;
 
 import io.github.toxicity188.gaml.GamlBuilder;
@@ -36,6 +43,8 @@ public class BindingTest {
         assertThrows(RuntimeException.class, () -> json.fromJson("{\"value\":false}",ComponentDefinition.class));
         assertNull(json.fromJson("null",ComponentDefinition.class));
         assertThrows(RuntimeException.class, () -> yaml.fromYaml("value: a\nlangs: {}",ComponentDefinition.class));
+        assertThrows(RuntimeException.class, () -> yaml.fromYaml("value: a\nlang: text", ComponentDefinition.class));
+        assertEquals(new ComponentDefinition("a"), yaml.fromYaml("value: a\nlang: null", ComponentDefinition.class));
         assertThrows(RuntimeException.class, () -> json.fromJson("{\"value\":\"a\",\"langs\":{}}",ComponentDefinition.class));
         var y = yaml.fromYaml("value: hello\nlang:\n  ko_kr:\n    value: hi",ComponentDefinition.class);
         var j = json.fromJson("{\"value\":\"hello\",\"lang\":{\"ko-KR\":{\"value\":\"hi\"}}}",ComponentDefinition.class);

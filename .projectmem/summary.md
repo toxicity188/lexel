@@ -6,6 +6,13 @@ _Last updated: 2026-12-08_
 Lexel builds Adventure components from MiniMessage, context placeholders, dictionaries and MoLang expressions. Compile reusable templates before rendering for a player.
 
 ## Recent issues
+- [DONE] #0008 Clean parallel Gradle verification intermittently fails Bukkit PapiTest with NoClassDefFoundError; inspect the missing class and the test task classpaths. [bukkit/src/test/java/io/github/toxicity188/lexel/bukkit/PapiTest.java:31] (fixed)
+- [DONE] #0007 PapiHook wraps PlaceholderAPI string output. Migrate to the Component overload provided by PlaceholderAPI 2.12.3. [bukkit/src/main/java/io/github/toxicity188/lexel/bukkit/PapiHook.java:32] (fixed)
+- [DONE] #0006 OpenJDK emits a CDS warning during platform unit tests; identify the bootstrap classpath append and scope the fix to its source. [velocity/build.gradle.kts] (fixed)
+- [DONE] #0005 IntelliJ flags LexelGaml's null guard as implied by negated instanceof, but removing it breaks omitted lang. [gaml/src/main/java/io/github/toxicity188/lexel/gaml/LexelGaml.java:48] (fixed)
+- [DONE] #0004 Signed local publication fails because plainJavadocJar and javadocJar share the same output. [buildSrc/src/main/kotlin/lexel.library.gradle.kts] (fixed)
+- [DONE] #0003 Clean Gradle CI run fails gaml BindingTest.genericFields on the cached gaml 1.0.0 dependency. [gaml/src/test/java/io/github/toxicity188/lexel/gaml/BindingTest.java:28] (fixed)
+- [DONE] #0002 Lexel lacks CI, remote publication configuration, and MIT licensing at the initial commit. [buildSrc/src/main/kotlin/lexel.library.gradle.kts] (fixed)
 - [DONE] #0001 Javadoc inspection reports problematic references or empty paths; Molang.compile has duplicate @throws and no @return. [core/src/main/java/io/github/toxicity188/lexel/Molang.java] (fixed)
 
 ## Decisions
@@ -14,6 +21,7 @@ Lexel builds Adventure components from MiniMessage, context placeholders, dictio
 
 ## Notes
 - Expanded Javadoc across all five modules with 1.0.0 tags, record components, and docs-based examples. JDK Javadoc passed with -Werror for all modules. All 56 snippets compiled; 48 non-platform snippets ran successfully. [core/src/main/java/io/github/toxicity188/lexel/Lexel.java]
+- The API guide links complete YAML and JSON binder examples with equivalent dictionary and nested message inputs. Compiled all 10 Java examples against local artifacts and verified both binders render the same Korean text and yellow greeting. [docs/README.md]
 
 ## Key files
 - `6.3.0`
@@ -22,6 +30,19 @@ Lexel builds Adventure components from MiniMessage, context placeholders, dictio
 - `3.5.0`
 - `1.0.0`
 - `Molang.compile`
+- `BindingTest.genericFields`
+- `2.12.3`
+- `9.9.3`
+- `bukkit/src/main/java/io/github/toxicity188/lexel/bukkit/BukkitLexel.java`
+- `AGENTS.md`
+- `bukkit/build.gradle.kts`
+- `bukkit/src/main/java/io/github/toxicity188/lexel/bukkit/PapiHook.java`
+- `bukkit/src/test/java/io/github/toxicity188/lexel/bukkit/PapiTest.java`
+- `docs/platforms.md`
+- `gradle.properties`
+- `velocity/src/test/resources/mockito-extensions/org.mockito.plugins.MockMaker`
+- `.projectmem/issues/0006-openjdk-emits-a-cds-warning-during-platform-unit.md`
+- `.projectmem/issues/0007-papihook-wraps-placeholderapi-string-output-migr.md`
 
 ## Open questions
 - None logged yet.

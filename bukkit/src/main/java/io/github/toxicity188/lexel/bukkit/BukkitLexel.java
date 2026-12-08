@@ -1,3 +1,10 @@
+/*
+ * This source file is part of Lexel.
+ * Copyright (c) 2026 toxicity188
+ * SPDX-License-Identifier: MIT
+ * See LICENSE.md for the full license text.
+ */
+
 package io.github.toxicity188.lexel.bukkit;
 
 import io.github.toxicity188.lexel.*;
@@ -150,7 +157,7 @@ public final class BukkitLexel {
 
         /**
          * Registers {@code [papi:identifier]} when PlaceholderAPI is installed and enabled. The hook resolves
-         * {@code %identifier%} for the current player and inserts the result as plain text. If the hook is
+         * {@code %identifier%} for the current player and inserts the returned Adventure component. If the hook is
          * unavailable, the builder logs a warning and {@code papi} remains unregistered.
          * {@snippet :
          * var engine = BukkitLexel.builder().placeholderAPI().create();

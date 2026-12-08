@@ -1,3 +1,10 @@
+/*
+ * This source file is part of Lexel.
+ * Copyright (c) 2026 toxicity188
+ * SPDX-License-Identifier: MIT
+ * See LICENSE.md for the full license text.
+ */
+
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import io.github.toxicity188.lexel.ComponentTemplate;

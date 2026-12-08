@@ -1,3 +1,35 @@
-# placeholders
+# Placeholders
 
-Use `[type:argument]` in visible MiniMessage text. The first colon separates the case-insensitive kind. `[Server]` is literal. Escape an opener with `\[`. Arguments allow nested brackets and quoted strings. Dynamic tag arguments, including hover text, are rejected. Untrusted callback output is inserted as a component. Register a resolver before creation, e.g. `builder.registerPlaceholder("user", arg -> (player, context) -> Component.text(player.name()))`. Duplicate kinds and unknown references fail at compilation or registration.
+Write `[type:argument]` in visible MiniMessage text. The first colon ends the kind. Kinds are case-insensitive, and registration names match `[A-Za-z_][A-Za-z_0-9]*`.
+
+| Source text | Interpretation |
+| --- | --- |
+| `[Server]` | Literal text. |
+| `[CONTEXT:Score]` | Looks up the exact context key `Score`. |
+| `[echo:zone:north]` | Passes `zone:north` to the resolver. |
+| `[echo:q.values[0]]` | Passes the nested brackets as argument text. |
+| `[echo:'a]b']` | Passes `'a]b'` with its quotes. |
+| `[echo:a\]b]` | Passes `a]b`. |
+| `\[context:score]` | Displays the literal text `[context:score]`. |
+
+The table shows raw template text. In a Java string literal, write a backslash as `\\`. In a YAML single-quoted scalar, write a backslash directly.
+
+```java
+var engine = Lexel.<String>builder()
+    .registerPlaceholder("echo", argument -> {
+        Component literal = Component.text(argument);
+        return (player, context) -> literal;
+    })
+    .create();
+
+var template = engine.parse("<bold>[echo:zone:north]</bold>");
+var result = template.build("Kai"); // Bold text "zone:north"
+```
+
+`PlaceholderResolver<P>.compile(String argument)` runs once per occurrence when the source compiles. Validate argument syntax there. The returned template runs on each render with the current recipient and context. Nested brackets remain argument text. Output enters the message as a component.
+
+`context`, `dict` and `molang` are reserved. Duplicate registrations, including case variants, are rejected. Unknown kinds, unclosed placeholders and bracket nesting beyond 64 levels fail during compilation.
+
+## MiniMessage positions
+
+`<bold>[context:name]</bold>` puts a placeholder inside styled text. `<hover:show_text:'Static help'>[context:name]</hover>` works with a static tooltip. `<hover:show_text:'[context:name]'>Help</hover>` fails during compilation. Bracket placeholders in MiniMessage tag arguments, including hover text and click commands, are unsupported. Standard static MiniMessage tags retain their normal meaning.

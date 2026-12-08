@@ -1,3 +1,10 @@
+/*
+ * This source file is part of Lexel.
+ * Copyright (c) 2026 toxicity188
+ * SPDX-License-Identifier: MIT
+ * See LICENSE.md for the full license text.
+ */
+
 package io.github.toxicity188.lexel.gaml;
 
 import io.github.toxicity188.lexel.*;
@@ -37,13 +44,15 @@ public final class LexelGaml {
         if (!Set.of("value","lang").containsAll(fields.keySet()))
             throw new IllegalArgumentException("Unexpected definition field in " + fields.keySet());
         var translations = new LinkedHashMap<String,LocalizedDefinition>();
-        var lang = fields.get("lang");
-        if (!(lang instanceof YamlNull))
-            fields(lang).forEach((tag, translation) -> {
+        switch (fields.get("lang")) {
+            case null -> {}
+            case YamlNull ignored -> {}
+            case YamlElement lang -> fields(lang).forEach((tag, translation) -> {
                 var entry = fields(translation);
                 if (!entry.keySet().equals(Set.of("value"))) throw new IllegalArgumentException("Expected value under " + tag);
                 translations.put(tag, new LocalizedDefinition(string(entry.get("value"))));
             });
+        }
         return new ComponentDefinition(string(fields.get("value")), translations);
     }
 

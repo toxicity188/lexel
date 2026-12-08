@@ -3,6 +3,7 @@ adventure = "5.2.0"
 
 [libraries]
 publish-plugin = "com.vanniktech:gradle-maven-publish-plugin:0.37.0"
+licenser-plugin = "dev.yumi:yumi-gradle-licenser:4.0.0"
 adventure = { module = "net.kyori:adventure-text-minimessage", version.ref = "adventure" }
 mocha = "org.redlance.mochafloats:runtime:6.3.0"
 annotations = "org.jetbrains:annotations:26.1.0"

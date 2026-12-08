@@ -1,3 +1,14 @@
-plugins { base }
+plugins {
+    base
+    id("dev.yumi.gradle.licenser")
+}
+
 group = "io.github.toxicity188.lexel"
-version = "1.0.0"
+version = providers.gradleProperty("project_version").get()
+
+license {
+    rule(file("LICENSE_HEADER"))
+    registerTasks("sources", fileTree(rootDir) {
+        include("*/src/*/java/**/*.java", "verification/consumer/src/*/java/**/*.java")
+    })
+}

@@ -1,4 +1,8 @@
 plugins { id("lexel.library") }
+val mockitoAgent = configurations.create("mockitoAgent") {
+    isCanBeConsumed = false
+    isTransitive = false
+}
 dependencies {
     api(project(":core"))
     compileOnlyApi(libs.paper)
@@ -6,6 +10,11 @@ dependencies {
     testImplementation(libs.paper)
     testImplementation(libs.mockito)
     testImplementation(libs.papi)
+    add(mockitoAgent.name, libs.mockito)
+}
+tasks.withType<Test>().configureEach {
+    // Mockito's static mocks append to the bootstrap classpath, which limits CDS.
+    jvmArgs("-javaagent:${mockitoAgent.singleFile.absolutePath}", "-Xshare:off")
 }
 val withoutPapi = tasks.register<Test>("withoutPapi") {
     group = "verification"
