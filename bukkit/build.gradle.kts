@@ -5,7 +5,7 @@ val mockitoAgent = configurations.create("mockitoAgent") {
 }
 dependencies {
     api(project(":core"))
-    compileOnlyApi(libs.paper)
+    compileOnly(libs.paper)
     compileOnly(libs.papi)
     testImplementation(libs.paper)
     testImplementation(libs.mockito)
