@@ -7,6 +7,7 @@ Lexel compiles MiniMessage and bracket placeholders into a reusable Adventure `C
 | Compile and render | `Lexel.parse(...)`, `ComponentTemplate.build(...)` | [Component templates](component-template.md) |
 | Pass render values | `Context.builder()` | [Context](context.md) |
 | Register a custom placeholder | `LexelBuilder.registerPlaceholder(...)` | [Placeholders](placeholders.md) |
+| Format numbers at render time | `LexelBuilder.numberFormat(...)`, `number-format` | [Number formatting](number-format.md) |
 | Evaluate an expression | `[molang:...]`, `LexelBuilder.registerQuery(...)` | [MoLang](molang.md) |
 | Reuse named messages | `LexelBuilder.dictionary(...)`, `[dict:key]` | [Dictionary](dictionary.md) |
 | Choose translations | `LocaleProvider<P>`, `ComponentDefinition` | [Localization](localization.md) |

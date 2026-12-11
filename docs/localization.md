@@ -26,3 +26,5 @@ The order is exact language tag, language-only key, then `value`. A request for 
 `ComponentDefinition(String value, Map<String, LocalizedDefinition> lang)` normalizes locale keys using Java's locale tags. For example, `ko_kr`, `ko-KR` and `KO_KR` become the same key. Invalid tags and duplicate normalized keys fail when constructing the definition. `new ComponentDefinition(value)` supplies an empty translation map. All variants compile up front, so invalid placeholders fail while loading even if the current player would use a different variant.
 
 Lexel selects a source on the server. Adventure translatable components, such as those created by MiniMessage's `<lang:...>` tag, remain client-side translatable components. See the [YAML example](gaml.md) for regional and language-only fallbacks in the same render.
+
+Translations may override `number-format`. A translation without one inherits the definition pattern. Formatting uses the resolved player locale even when text falls back to the default source. See [number formatting](number-format.md).

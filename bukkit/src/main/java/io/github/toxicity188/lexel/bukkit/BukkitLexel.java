@@ -114,6 +114,21 @@ public final class BukkitLexel {
             return this;
         }
 
+        @Override
+        public Builder numberFormat(@org.jetbrains.annotations.Nullable String pattern) {
+            super.numberFormat(pattern);
+            return this;
+        }
+
+        @Override
+        public Builder registerNumericPlaceholder(
+            String key,
+            io.github.toxicity188.lexel.placeholder.NumericPlaceholderResolver<Player> resolver
+        ) {
+            super.registerNumericPlaceholder(key, resolver);
+            return this;
+        }
+
         /**
          * Registers another MoLang query alongside the Paper defaults.
          * {@snippet :

@@ -39,6 +39,7 @@ All artifacts use the Maven group `io.github.toxicity188.lexel`. Each adapter ex
 
 - **Reusable templates.** Compile with `Lexel.parse(...)` and render with `ComponentTemplate.build(player, context)`. Use standard MiniMessage styling around bracket placeholders in visible text. Context strings are inserted as literal component text. See [templates](docs/component-template.md), [context](docs/context.md) and [placeholders](docs/placeholders.md).
 - **Shared messages and translations.** Reference dictionary entries by key. Each entry tries the recipient's exact locale, then its language, then the default source. See [dictionaries](docs/dictionary.md) and [localization](docs/localization.md).
+- **Number formatting.** Set a DecimalFormat pattern in Java or with `number-format` in YAML and JSON. See [number formatting](docs/number-format.md).
 - **Numeric expressions.** Use MoLang with numeric or boolean context values and application-supplied query providers. See [MoLang](docs/molang.md) for supported expressions and limits.
 - **Typed configuration.** Load dictionary definitions before creating the engine. Then deserialize template fields, including templates inside nested maps and lists, through [gaml](docs/gaml.md) or [Gson](docs/gson.md).
 - **Platform adapters.** Start with typed Paper or Velocity builders that already know how to resolve player names and locales. See [platforms](docs/platforms.md) for the available fields and supported versions.

@@ -247,3 +247,7 @@ Use the Gradle version catalog and the buildSrc precompiled convention plugin. C
 Reference implementations: [Adventure](https://github.com/PaperMC/adventure), [MochaFloats](https://github.com/PlayerAnimationLibrary/mochafloats), [gaml](https://github.com/toxicity188/gaml), [Gson](https://github.com/google/gson), [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI).
 
 CI verifies MIT headers, the build, and local consumers. Published binary, sources, and Javadoc JARs carry the MIT license and NOTICE. Stable GitHub Releases must match `project_version` in `gradle.properties` to publish signed artifacts to Maven Central and GitHub Packages.
+
+### Numeric rendering
+
+Use standard DecimalFormat patterns with symbols from the resolved player locale or Locale.ROOT. Builder defaults apply to top-level renders. Source-backed definitions and selected translations may override the active pattern, including inside dictionary references. An omitted or null pattern inherits. Validate builder patterns at configuration and definition patterns at compilation, including inactive translations. Keep mutable formatters local to a render. Apply formatting only when inserting Context numbers, finite MoLang results and numbers from registerNumericPlaceholder. Preserve the original values and the existing output when no pattern applies. The gaml and Gson adapters accept optional string number-format at both definition levels.

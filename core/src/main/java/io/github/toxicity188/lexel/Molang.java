@@ -8,11 +8,11 @@
 package io.github.toxicity188.lexel;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.util.*;
+import java.util.function.BiFunction;
+import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.lexel.exception.*;
 import io.github.toxicity188.lexel.molang.QueryProvider;
-import net.kyori.adventure.text.Component;
 import org.redlance.mocha.parser.MolangParser;
 import org.redlance.mocha.runtime.MolangInterpreter;
 import org.redlance.mocha.runtime.value.*;
@@ -26,18 +26,17 @@ final class Molang {
     private Molang() {}
 
     /**
-     * Parses a bounded scalar source once. Each build evaluates the parsed expressions with a fresh
-     * interpreter and formats a finite float as locale-independent text.
+     * Parses a bounded scalar source once. Each evaluation uses a fresh interpreter and returns a finite float.
      *
      * @param <P> the player type supplied to query providers
      * @param source the scalar MoLang expression
      * @param queries the registered query providers used for fallback lookup
-     * @return the template that evaluates and formats the expression
+     * @return the callback that evaluates the expression
      * @throws TemplateParseException if the source violates the length or scalar restrictions, or the
      *     parser reports an I/O failure
      * @since 1.0.0
      */
-    static <P> ComponentTemplate<P> compile(String source, Map<String,QueryProvider<P>> queries) {
+    static <P> BiFunction<P, Context, Float> compile(String source, Map<String, QueryProvider<P>> queries) {
         if (source.isBlank() || source.length() > 256 || source.contains("["))
             throw new TemplateParseException("Expected a scalar expression of 1 to 256 characters");
         try (var parser = MolangParser.parser(source)) {
@@ -71,7 +70,7 @@ final class Molang {
                         scope.set("query", query);
                     });
                     if (!Float.isFinite(result)) throw new TemplateRenderException("Non-finite result");
-                    return Component.text(result == 0 ? "0" : new BigDecimal(Float.toString(result)).stripTrailingZeros().toPlainString());
+                    return result;
                 } catch (RuntimeException ex) { throw new TemplateRenderException("Evaluating " + source, ex); }
             };
         } catch (IOException ex) { throw new TemplateParseException("Parsing " + source, ex); }

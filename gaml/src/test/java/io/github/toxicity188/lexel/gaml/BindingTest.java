@@ -50,4 +50,39 @@ public class BindingTest {
         var j = json.fromJson("{\"value\":\"hello\",\"lang\":{\"ko-KR\":{\"value\":\"hi\"}}}",ComponentDefinition.class);
         assertEquals(y,j);
     }
+
+    @Test
+    void numberFormatsBindAndRenderInBothFormats() {
+        var engine = Lexel.<Locale>builder().localeProvider(locale -> locale).create();
+        var yamlType = new io.github.toxicity188.gaml.reflect.TypeToken<ComponentTemplate<Locale>>() {};
+        var jsonType = new com.google.gson.reflect.TypeToken<ComponentTemplate<Locale>>() {};
+        var yaml = LexelGaml.registerTemplates(new GamlBuilder(), engine, yamlType).create();
+        var json = LexelGson.registerTemplates(new GsonBuilder(), engine, jsonType).create();
+        var yamlTemplate = yaml.fromYaml("""
+            value: '[context:total]'
+            number-format: '#,##0.00'
+            lang:
+              de:
+                value: '[context:total]'
+                number-format: '0.0%'
+              en:
+                value: '[context:total]'
+                number-format: null
+            """, yamlType);
+        var jsonTemplate = json.fromJson("""
+            {"value":"[context:total]","number-format":"#,##0.00","lang":{
+              "de":{"value":"[context:total]","number-format":"0.0%"},
+              "en":{"value":"[context:total]","number-format":null}
+            }}
+            """, jsonType);
+        var context = io.github.toxicity188.lexel.context.Context.builder().put("total", 1234.5).build();
+        for (var locale : List.of(Locale.US, Locale.GERMANY)) {
+            var expected = locale.equals(Locale.US) ? "1,234.50" : "123450,0%";
+            var result = net.kyori.adventure.text.Component.text(expected);
+            assertEquals(result, yamlTemplate.build(locale, context));
+            assertEquals(result, jsonTemplate.build(locale, context));
+        }
+        assertThrows(RuntimeException.class, () -> yaml.fromYaml("value: hi\nnumber-format: 3", yamlType));
+        assertThrows(RuntimeException.class, () -> json.fromJson("{\"value\":\"hi\",\"number-format\":3}", jsonType));
+    }
 }

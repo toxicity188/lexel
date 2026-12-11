@@ -36,26 +36,31 @@ public final class LexelGson {
         throw new IllegalArgumentException("Expected string value");
     }
 
+    private static @org.jetbrains.annotations.Nullable String numberFormat(@org.jetbrains.annotations.Nullable JsonElement node) {
+        return node == null || node.isJsonNull() ? null : string(node);
+    }
+
     private static ComponentDefinition decode(JsonElement node) {
         if (node.isJsonPrimitive()) return new ComponentDefinition(string(node));
         var fields = fields(node);
-        if (!Set.of("value","lang").containsAll(fields.keySet()))
+        if (!Set.of("value", "lang", "number-format").containsAll(fields.keySet()))
             throw new IllegalArgumentException("Unexpected definition field in " + fields.keySet());
         var translations = new LinkedHashMap<String,LocalizedDefinition>();
         var lang = fields.get("lang");
         if (lang != null && !lang.isJsonNull())
             fields(lang).forEach((tag, translation) -> {
                 var entry = fields(translation);
-                if (!entry.keySet().equals(Set.of("value"))) throw new IllegalArgumentException("Expected value under " + tag);
-                translations.put(tag, new LocalizedDefinition(string(entry.get("value"))));
+                if (!Set.of("value", "number-format").containsAll(entry.keySet())) throw new IllegalArgumentException("Unexpected translation field under " + tag);
+                translations.put(tag, new LocalizedDefinition(string(entry.get("value")), numberFormat(entry.get("number-format"))));
             });
-        return new ComponentDefinition(string(fields.get("value")), translations);
+        return new ComponentDefinition(string(fields.get("value")), translations, numberFormat(fields.get("number-format")));
     }
 
     /**
      * Creates a strict adapter for a string shorthand or a definition object. A definition requires a
      * string {@code value} and can include an optional {@code lang} object. Each translation requires a
-     * string {@code value}. Unknown fields and non-string values cause validation errors. Malformed
+     * string {@code value}. Both levels accept an optional string {@code number-format} pattern.
+     * Unknown fields and non-string values cause validation errors. Malformed
      * definition errors retain the underlying cause. Tree decoding has access to the current definition
      * but may lack its full input path.
      * {@snippet :

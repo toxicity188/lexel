@@ -79,6 +79,8 @@ Register the exact `ComponentTemplate<User>` type. The same registration covers 
 
 ## Definition schema and validation
 
+- Definitions and translations accept an optional string `number-format`. Omission and explicit null inherit the [active number format](number-format.md).
+
 - A definition is a string shorthand or an object with required string `value` and optional `lang`.
 - Omitted or explicit null `lang` means no translations. A non-null `lang` maps locale tags to objects containing a string `value`.
 - Empty strings are valid. Numbers, booleans and null used as `value` are rejected. Quote scalar values that YAML would otherwise read as a different type.

@@ -1,6 +1,6 @@
 # projectmem - lexel
 
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-11_
 
 ## Project purpose
 Lexel builds Adventure components from MiniMessage, context placeholders, dictionaries and MoLang expressions. Compile reusable templates before rendering for a player.
@@ -18,10 +18,12 @@ Lexel builds Adventure components from MiniMessage, context placeholders, dictio
 ## Decisions
 - Target Java 21 bytecode. MochaFloats runtime 6.3.0 and both checked 6.2.x releases publish JVM 21 variants. Keep parser/runtime external to Lexel artifacts. [gradle/libs.versions.toml]
 - Paper 26.3.build.+ resolves to a JVM 25 API; compile lexel-bukkit for Java 25 while keeping core, Velocity 3.5.0-SNAPSHOT and binders on Java 21. [bukkit/build.gradle.kts]
+- Apply DecimalFormat patterns to typed numbers at render time. Selected translations override their definition, dictionary descendants inherit the active pattern, and the builder supplies the top-level default. Use the resolved player locale or Locale.ROOT.
 
 ## Notes
 - Expanded Javadoc across all five modules with 1.0.0 tags, record components, and docs-based examples. JDK Javadoc passed with -Werror for all modules. All 56 snippets compiled; 48 non-platform snippets ran successfully. [core/src/main/java/io/github/toxicity188/lexel/Lexel.java]
 - The API guide links complete YAML and JSON binder examples with equivalent dictionary and nested message inputs. Compiled all 10 Java examples against local artifacts and verified both binders render the same Korean text and yellow greeting. [docs/README.md]
+- Number format verification: Gradle 9.9.4 clean test check build javadoc passed with 18 test executions. NumberFormatTest and BindingTest cover precision, inheritance, locale and concurrent rendering. Publication metadata and both Gradle and POM-only local consumers passed. [core/src/test/java/io/github/toxicity188/lexel/NumberFormatTest.java]
 
 ## Key files
 - `6.3.0`
@@ -43,6 +45,7 @@ Lexel builds Adventure components from MiniMessage, context placeholders, dictio
 - `velocity/src/test/resources/mockito-extensions/org.mockito.plugins.MockMaker`
 - `.projectmem/issues/0006-openjdk-emits-a-cds-warning-during-platform-unit.md`
 - `.projectmem/issues/0007-papihook-wraps-placeholderapi-string-output-migr.md`
+- `Locale.ROOT`
 
 ## Open questions
 - None logged yet.

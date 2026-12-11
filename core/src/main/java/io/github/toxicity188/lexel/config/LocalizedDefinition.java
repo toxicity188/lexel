@@ -8,14 +8,28 @@
 package io.github.toxicity188.lexel.config;
 
 import java.util.Objects;
+import org.jetbrains.annotations.Nullable;
+
 /**
  * Holds the template source for one locale. Each translation is compiled with the same rules as the
  * default source.
  *
  * @param value the translated MiniMessage and bracket placeholder source, which may be empty
+ * @param numberFormat the DecimalFormat pattern, or {@code null} to inherit
  * @since 1.0.0
  */
-public record LocalizedDefinition(String value) {
+public record LocalizedDefinition(String value, @Nullable String numberFormat) {
+    /**
+     * Creates a translation with an optional number format.
+     *
+     * @param value the translated source, which may be empty
+     * @param numberFormat the optional DecimalFormat pattern, validated at template compilation
+     * @throws NullPointerException if the translated source is null
+     */
+    public LocalizedDefinition {
+        Objects.requireNonNull(value);
+    }
+
     /**
      * Creates a translation from the supplied source.
      * {@snippet :
@@ -27,5 +41,7 @@ public record LocalizedDefinition(String value) {
      * @throws NullPointerException if the translated source is null
      * @since 1.0.0
      */
-    public LocalizedDefinition { Objects.requireNonNull(value); }
+    public LocalizedDefinition(String value) {
+        this(value, null);
+    }
 }

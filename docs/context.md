@@ -32,3 +32,5 @@ Context withoutScore = context.toBuilder().remove("score").build();
 - `[context:key]` accepts strings, characters, numbers, booleans and Adventure `ComponentLike` values. Callbacks can read arbitrary objects such as `Match`. Missing keys and unsupported values cause render failures.
 - `toBuilder()` copies mappings into an independent builder. The original context in this example keeps its score of `7`.
 - [MoLang queries](molang.md) also support case-insensitive lookup of context numbers and booleans.
+
+A [number format](number-format.md) applies to `Number` values when Lexel inserts them into the template. The original value remains available to callbacks and MoLang.

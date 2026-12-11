@@ -8,6 +8,8 @@
 package io.github.toxicity188.lexel.config;
 
 import java.util.*;
+import org.jetbrains.annotations.Nullable;
+
 /**
  * Holds the default template source and its localized alternatives. Locale tags are canonicalized
  * when the definition is created. Rendering selects an exact tag, then the language alone, then the
@@ -15,9 +17,14 @@ import java.util.*;
  *
  * @param value the default MiniMessage and bracket placeholder source, which may be empty
  * @param lang the unmodifiable translations in input order, keyed by canonical language tag
+ * @param numberFormat the DecimalFormat pattern, or {@code null} to inherit
  * @since 1.0.0
  */
-public record ComponentDefinition(String value, Map<String, LocalizedDefinition> lang) {
+public record ComponentDefinition(
+    String value,
+    Map<String, LocalizedDefinition> lang,
+    @Nullable String numberFormat
+) {
     /**
      * Creates a definition and copies its translations. Underscores are accepted as language-tag
      * separators, so {@code ko_kr} and {@code ko-KR} identify the same locale.
@@ -28,12 +35,17 @@ public record ComponentDefinition(String value, Map<String, LocalizedDefinition>
      *
      * @param value the default source, which may be empty
      * @param lang the translations to copy, or {@code null} for an empty map
+     * @param numberFormat the optional DecimalFormat pattern, validated at template compilation
      * @throws NullPointerException if the default source, a locale tag, or a translation is null
      * @throws java.util.IllformedLocaleException if a locale tag is ill-formed
      * @throws IllegalArgumentException if two locale tags normalize to the same tag
      * @since 1.0.0
      */
-    public ComponentDefinition(String value, @org.jetbrains.annotations.Nullable Map<String, LocalizedDefinition> lang) {
+    public ComponentDefinition(
+        String value,
+        @Nullable Map<String, LocalizedDefinition> lang,
+        @Nullable String numberFormat
+    ) {
         Objects.requireNonNull(value);
         var normalized = new LinkedHashMap<String, LocalizedDefinition>();
         if (lang != null) lang.forEach((key, translation) -> {
@@ -43,6 +55,18 @@ public record ComponentDefinition(String value, Map<String, LocalizedDefinition>
         });
         this.value = value;
         this.lang = Collections.unmodifiableMap(normalized);
+        this.numberFormat = numberFormat;
+    }
+
+    /**
+     * Creates a definition with translations that inherits the active number format.
+     *
+     * @param value the default source, which may be empty
+     * @param lang the translations to copy, or {@code null} for an empty map
+     * @since 1.0.0
+     */
+    public ComponentDefinition(String value, @Nullable Map<String, LocalizedDefinition> lang) {
+        this(value, lang, null);
     }
 
     /**

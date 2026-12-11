@@ -13,7 +13,9 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import io.github.toxicity188.lexel.dictionary.DictionaryBuilder;
 import io.github.toxicity188.lexel.localization.LocaleProvider;
 import io.github.toxicity188.lexel.molang.QueryProvider;
+import io.github.toxicity188.lexel.placeholder.NumericPlaceholderResolver;
 import io.github.toxicity188.lexel.placeholder.PlaceholderResolver;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Configures an engine before creation. Each engine gets an independent snapshot of registrations and
@@ -28,6 +30,8 @@ public class LexelBuilder<P> {
     LocaleProvider<P> locale = player -> null;
     DictionaryBuilder<P> dictionary = new DictionaryBuilder<>();
     final Map<String, PlaceholderResolver<P>> placeholders = new HashMap<>();
+    @Nullable String numberFormat;
+    final Map<String, NumericPlaceholderResolver<P>> numericPlaceholders = new HashMap<>();
     final Map<String, QueryProvider<P>> queries = new HashMap<>();
 
     /**
@@ -108,8 +112,49 @@ public class LexelBuilder<P> {
      */
     public LexelBuilder<P> registerPlaceholder(String key, PlaceholderResolver<P> resolver) {
         var name = name(key);
-        if (Set.of("dict","context","molang").contains(name) || placeholders.putIfAbsent(name, Objects.requireNonNull(resolver)) != null)
-            throw new IllegalArgumentException("Duplicate placeholder " + key);
+        checkPlaceholderName(name);
+        placeholders.put(name, Objects.requireNonNull(resolver));
+        return this;
+    }
+
+    /**
+     * Registers a placeholder that supplies a number at render time. Without a pattern,
+     * Lexel uses the number's string representation.
+     *
+     * @param key the case-insensitive ASCII placeholder identifier
+     * @param resolver the factory for the numeric callback
+     * @return this builder
+     * @throws IllegalArgumentException if the identifier is invalid, reserved, or already registered
+     * @throws NullPointerException if the key or resolver is null
+     * @since 1.0.0
+     */
+    public LexelBuilder<P> registerNumericPlaceholder(String key, NumericPlaceholderResolver<P> resolver) {
+        var name = name(key);
+        checkPlaceholderName(name);
+        numericPlaceholders.put(name, Objects.requireNonNull(resolver));
+        return this;
+    }
+
+    private void checkPlaceholderName(String name) {
+        if (Set.of("dict", "context", "molang").contains(name)
+            || placeholders.containsKey(name)
+            || numericPlaceholders.containsKey(name)) {
+            throw new IllegalArgumentException("Duplicate placeholder " + name);
+        }
+    }
+
+    /**
+     * Sets the default non-localized {@link java.text.DecimalFormat} pattern. Definitions and
+     * translations can override it. Formatting uses player locale symbols or {@link Locale#ROOT}.
+     *
+     * @param pattern a DecimalFormat pattern, or {@code null} to clear the default
+     * @return this builder
+     * @throws IllegalArgumentException if the pattern is blank or invalid
+     * @since 1.0.0
+     */
+    public LexelBuilder<P> numberFormat(@Nullable String pattern) {
+        if (pattern != null) Lexel.decimalFormat(pattern, Locale.ROOT);
+        numberFormat = pattern;
         return this;
     }
 
@@ -142,7 +187,9 @@ public class LexelBuilder<P> {
         copy.mini = mini;
         copy.locale = locale;
         copy.dictionary = dictionary.copy();
+        copy.numberFormat = numberFormat;
         copy.placeholders.putAll(placeholders);
+        copy.numericPlaceholders.putAll(numericPlaceholders);
         copy.queries.putAll(queries);
         return copy;
     }
