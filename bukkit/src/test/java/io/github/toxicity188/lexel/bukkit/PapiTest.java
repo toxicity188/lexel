@@ -7,18 +7,20 @@
 
 package io.github.toxicity188.lexel.bukkit;
 
-import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
-import org.bukkit.plugin.PluginManager;
 import me.clip.placeholderapi.PAPIComponents;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.PluginManager;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 class PapiTest {
-    @Test void insertsExpansionComponentWithStyleAndLiteralText() {
+    @Test
+    void insertsExpansionComponentWithStyleAndLiteralText() {
         var player = mock(Player.class);
         var expansion = Component.text("<red>Kai", NamedTextColor.AQUA);
         try (var bukkit = mockStatic(Bukkit.class); var papi = mockStatic(PAPIComponents.class)) {
@@ -26,7 +28,7 @@ class PapiTest {
             bukkit.when(Bukkit::getPluginManager).thenReturn(plugins);
             when(plugins.isPluginEnabled("PlaceholderAPI")).thenReturn(true);
             papi.when(() -> PAPIComponents.setPlaceholders(player, Component.text("%player_name%")))
-                    .thenReturn(expansion);
+                .thenReturn(expansion);
             var engine = BukkitLexel.builder().placeholderAPI().create();
             assertEquals(expansion, engine.parse("[papi:player_name]").build(player).compact());
         }

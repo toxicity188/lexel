@@ -7,8 +7,9 @@
 
 package io.github.toxicity188.lexel.velocity;
 
-import io.github.toxicity188.lexel.*;
 import com.velocitypowered.api.proxy.Player;
+import io.github.toxicity188.lexel.Lexel;
+import io.github.toxicity188.lexel.LexelBuilder;
 import net.kyori.adventure.text.Component;
 
 /**
@@ -36,13 +37,13 @@ public final class VelocityLexel {
     public static LexelBuilder<Player> builder() {
         return Lexel.<Player>builder().localeProvider(Player::getEffectiveLocale)
             .registerPlaceholder("player", key -> switch (key) {
-                case "name" -> (p,c) -> Component.text(p.getUsername());
-                case "uuid" -> (p,c) -> Component.text(p.getUniqueId().toString());
-                case "locale" -> (p,c) -> {
+                case "name" -> (p, c) -> Component.text(p.getUsername());
+                case "uuid" -> (p, c) -> Component.text(p.getUniqueId().toString());
+                case "locale" -> (p, c) -> {
                     var locale = p.getEffectiveLocale();
                     return Component.text(locale == null ? "" : locale.toLanguageTag());
                 };
-                case "server" -> (p,c) -> Component.text(p.getCurrentServer()
+                case "server" -> (p, c) -> Component.text(p.getCurrentServer()
                     .map(server -> server.getServerInfo().getName()).orElse(""));
                 default -> throw new IllegalArgumentException("Unknown player field " + key);
             });

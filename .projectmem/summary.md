@@ -21,6 +21,7 @@ Lexel builds Adventure components from MiniMessage, context placeholders, dictio
 - Paper 26.3.build.+ resolves to a JVM 25 API; compile lexel-bukkit for Java 25 while keeping core, Velocity 3.5.0-SNAPSHOT and binders on Java 21. [bukkit/build.gradle.kts]
 - Apply DecimalFormat patterns to typed numbers at render time. Selected translations override their definition, dictionary descendants inherit the active pattern, and the builder supplies the top-level default. Use the resolved player locale or Locale.ROOT.
 - Use module-local annotated wire records for bidirectional definition binding. Default to #,##0.##, with builder null disabling the global default. Inline numeric |format="…" overrides inherited patterns. Clone validated root DecimalFormat prototypes per render and apply locale symbols.
+- Refactor: refactor: clean code style [bukkit/src/main/java/io/github/toxicity188/lexel/bukkit/BukkitLexel.java]
 
 ## Notes
 - Expanded Javadoc across all five modules with 1.0.0 tags, record components, and docs-based examples. JDK Javadoc passed with -Werror for all modules. All 56 snippets compiled; 48 non-platform snippets ran successfully. [core/src/main/java/io/github/toxicity188/lexel/Lexel.java]
@@ -28,6 +29,7 @@ Lexel builds Adventure components from MiniMessage, context placeholders, dictio
 - Number format verification: Gradle 9.9.4 clean test check build javadoc passed with 18 test executions. NumberFormatTest and BindingTest cover precision, inheritance, locale and concurrent rendering. Publication metadata and both Gradle and POM-only local consumers passed. [core/src/test/java/io/github/toxicity188/lexel/NumberFormatTest.java]
 - New feature: feat: initial number format [bukkit/src/main/java/io/github/toxicity188/lexel/bukkit/BukkitLexel.java]
 - Verified number format defaults, inline overrides, and YAML/JSON record binding with 22 test executions on Gradle 9.9.4. Both packaged binder artifacts passed the independent consumer using Gradle metadata and POM-only metadata. A Java 25 repeated formatter create-and-format microcheck measured... [core/src/main/java/io/github/toxicity188/lexel/NumberPattern.java]
+- Centralized reserved placeholder identifiers in BuiltinPlaceholders and exposed Lexel.DEFAULT_NUMBER_FORMAT. LexelGaml delegates required value and structure checks to gaml and retains local strict unknown-field and string checks. Gradle 9.9.4 clean build, Javadoc, 23 test executions, and both...
 
 ## Key files
 - `6.3.0`

@@ -20,7 +20,9 @@ public class DictionaryCycleException extends TemplateRenderException {
      * @param message the diagnostic message describing the cycle
      * @since 1.0.0
      */
-    public DictionaryCycleException(String message) { super(message); }
+    public DictionaryCycleException(String message) {
+        super(message);
+    }
 
     /**
      * Creates an exception with the supplied diagnostic and underlying cause.
@@ -29,5 +31,7 @@ public class DictionaryCycleException extends TemplateRenderException {
      * @param cause the underlying failure, or {@code null} if unavailable
      * @since 1.0.0
      */
-    public DictionaryCycleException(String message, Throwable cause) { super(message, cause); }
+    public DictionaryCycleException(String message, Throwable cause) {
+        super(message, cause);
+    }
 }

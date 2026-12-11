@@ -12,6 +12,10 @@ import io.github.toxicity188.lexel.config.LocalizedDefinition;
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.lexel.exception.TemplateParseException;
 import io.github.toxicity188.lexel.exception.TemplateRenderException;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.junit.jupiter.api.Test;
+
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -19,9 +23,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -92,7 +93,8 @@ class NumberFormatTest {
         var builder = Lexel.<String>builder();
         var first = builder.create();
         var disabled = builder.numberFormat(null).create();
-        assertEquals("#,##0.##", first.numberFormat());
+        assertEquals("#,##0.##", Lexel.DEFAULT_NUMBER_FORMAT);
+        assertEquals(Lexel.DEFAULT_NUMBER_FORMAT, first.numberFormat());
         assertNull(disabled.numberFormat());
         assertNull(disabled.newBuilder().create().numberFormat());
 

@@ -7,9 +7,15 @@
 
 package io.github.toxicity188.lexel.dictionary;
 
-import java.util.*;
-import io.github.toxicity188.lexel.*;
-import io.github.toxicity188.lexel.config.*;
+import io.github.toxicity188.lexel.ComponentTemplate;
+import io.github.toxicity188.lexel.Lexel;
+import io.github.toxicity188.lexel.LexelBuilder;
+import io.github.toxicity188.lexel.config.ComponentDefinition;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * Collects case-sensitive entries before linking. Source-backed entries compile after all
@@ -42,10 +48,12 @@ public final class DictionaryBuilder<P> {
      * @param source the MiniMessage and bracket placeholder source
      * @return this builder
      * @throws IllegalArgumentException if the key is already registered
-     * @throws NullPointerException if the key or source is null
+     * @throws NullPointerException     if the key or source is null
      * @since 1.0.0
      */
-    public DictionaryBuilder<P> put(String key, String source) { return put(key, new ComponentDefinition(source)); }
+    public DictionaryBuilder<P> put(String key, String source) {
+        return put(key, new ComponentDefinition(source));
+    }
 
     /**
      * Registers a definition whose default and translated sources are compiled during engine creation.
@@ -59,7 +67,7 @@ public final class DictionaryBuilder<P> {
      * @param definition the default source and localized alternatives
      * @return this builder
      * @throws IllegalArgumentException if the key is already registered
-     * @throws NullPointerException if the key or definition is null
+     * @throws NullPointerException     if the key or definition is null
      * @since 1.0.0
      */
     public DictionaryBuilder<P> put(String key, ComponentDefinition definition) {
@@ -81,7 +89,7 @@ public final class DictionaryBuilder<P> {
      * @param template the render callback to store
      * @return this builder
      * @throws IllegalArgumentException if the key is already registered
-     * @throws NullPointerException if the key or template is null
+     * @throws NullPointerException     if the key or template is null
      * @since 1.0.0
      */
     public DictionaryBuilder<P> put(String key, ComponentTemplate<P> template) {
@@ -106,10 +114,13 @@ public final class DictionaryBuilder<P> {
      * @param definitions the map of exact keys to source definitions
      * @return this builder
      * @throws IllegalArgumentException if any key is already registered
-     * @throws NullPointerException if the map, a key, or a definition is null
+     * @throws NullPointerException     if the map, a key, or a definition is null
      * @since 1.0.0
      */
-    public DictionaryBuilder<P> putAll(Map<String, ComponentDefinition> definitions) { definitions.forEach(this::put); return this; }
+    public DictionaryBuilder<P> putAll(Map<String, ComponentDefinition> definitions) {
+        definitions.forEach(this::put);
+        return this;
+    }
 
     /**
      * Removes the exact key if present. A later registration can reuse that key.
@@ -124,7 +135,10 @@ public final class DictionaryBuilder<P> {
      * @return this builder
      * @since 1.0.0
      */
-    public DictionaryBuilder<P> remove(String key) { entries.remove(key); return this; }
+    public DictionaryBuilder<P> remove(String key) {
+        entries.remove(key);
+        return this;
+    }
 
     /**
      * Copies this builder's registrations. Later changes to either builder's map are independent.

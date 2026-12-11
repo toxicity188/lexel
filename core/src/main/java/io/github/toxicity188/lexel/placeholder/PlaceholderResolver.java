@@ -8,6 +8,7 @@
 package io.github.toxicity188.lexel.placeholder;
 
 import io.github.toxicity188.lexel.ComponentTemplate;
+
 /**
  * Compiles the argument of a bracket placeholder into a reusable render callback. Callback results
  * enter MiniMessage as Adventure components.

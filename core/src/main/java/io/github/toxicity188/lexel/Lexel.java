@@ -7,18 +7,24 @@
 
 package io.github.toxicity188.lexel;
 
-import io.github.toxicity188.lexel.config.*;
+import io.github.toxicity188.lexel.config.ComponentDefinition;
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.lexel.dictionary.Dictionary;
-import io.github.toxicity188.lexel.exception.*;
+import io.github.toxicity188.lexel.exception.DictionaryCycleException;
+import io.github.toxicity188.lexel.exception.TemplateParseException;
+import io.github.toxicity188.lexel.exception.TemplateRenderException;
+import io.github.toxicity188.lexel.placeholder.BuiltinPlaceholders;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ComponentLike;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.jetbrains.annotations.Nullable;
+
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.text.DecimalFormat;
 import java.util.*;
 import java.util.function.Function;
-import net.kyori.adventure.text.*;
-import net.kyori.adventure.text.minimessage.tag.resolver.*;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * Compiles reusable Adventure component templates from MiniMessage and Lexel placeholders.
@@ -30,6 +36,13 @@ import org.jetbrains.annotations.Nullable;
  * @since 1.0.0
  */
 public final class Lexel<P> {
+    /**
+     * The default DecimalFormat pattern used by a new builder.
+     *
+     * @since 1.0.1
+     */
+    public static final String DEFAULT_NUMBER_FORMAT = "#,##0.##";
+
     private static final String FORMAT_SUFFIX = "|format=";
 
     private final LexelBuilder<P> options;
@@ -56,7 +69,9 @@ public final class Lexel<P> {
      * @return a new mutable builder with standard MiniMessage and default-language rendering
      * @since 1.0.0
      */
-    public static <P> LexelBuilder<P> builder() { return new LexelBuilder<>(); }
+    public static <P> LexelBuilder<P> builder() {
+        return new LexelBuilder<>();
+    }
 
     /**
      * Returns the dictionary linked to this engine. A template retrieved directly from the dictionary
@@ -71,7 +86,9 @@ public final class Lexel<P> {
      * @return the engine's immutable dictionary snapshot
      * @since 1.0.0
      */
-    public Dictionary<P> dictionary() { return dictionary; }
+    public Dictionary<P> dictionary() {
+        return dictionary;
+    }
 
     /**
      * Copies engine settings and original dictionary registrations. Creating another engine from the copy
@@ -88,13 +105,15 @@ public final class Lexel<P> {
      * @return an independent mutable builder
      * @since 1.0.0
      */
-    public LexelBuilder<P> newBuilder() { return options.copy(); }
+    public LexelBuilder<P> newBuilder() {
+        return options.copy();
+    }
 
     /**
      * Returns the default pattern captured when this engine was created.
      *
      * @return the DecimalFormat pattern, or {@code null} if the engine default is disabled
-     * @since 1.0.0
+     * @since 1.0.1
      */
     public @Nullable String numberFormat() {
         return options.numberFormat == null ? null : options.numberFormat.pattern();
@@ -117,6 +136,7 @@ public final class Lexel<P> {
         @Nullable NumberPattern numberFormat = options.numberFormat;
         @Nullable Map<String, DecimalFormat> numberFormats;
         int expansions;
+
         Session(P player, Context context) {
             this.player = Objects.requireNonNull(player);
             this.context = Objects.requireNonNull(context);
@@ -151,17 +171,26 @@ public final class Lexel<P> {
                     return local.plan.apply(this);
                 }
                 return Objects.requireNonNull(target.build(player, context));
-            } finally { stack.removeLast(); }
+            } finally {
+                stack.removeLast();
+            }
         }
     }
 
     private final class Compiled implements ComponentTemplate<P> {
-        final Function<Session,Component> plan;
-        Compiled(Function<Session,Component> plan) { this.plan = plan; }
+        final Function<Session, Component> plan;
 
-        Lexel<P> owner() { return Lexel.this; }
+        Compiled(Function<Session, Component> plan) {
+            this.plan = plan;
+        }
 
-        public Component build(P player, Context context) { return plan.apply(new Session(player, context)); }
+        Lexel<P> owner() {
+            return Lexel.this;
+        }
+
+        public Component build(P player, Context context) {
+            return plan.apply(new Session(player, context));
+        }
     }
 
     /**
@@ -179,13 +208,15 @@ public final class Lexel<P> {
      * @param source the MiniMessage source, up to 65,536 characters
      * @return a reusable template linked to this engine
      * @throws io.github.toxicity188.lexel.exception.TemplateParseException if a Lexel limit is exceeded,
-     *     a placeholder is invalid, or a reference cannot be resolved
-     * @throws NullPointerException if the source is null
-     * @throws net.kyori.adventure.text.minimessage.ParsingException if the configured MiniMessage rejects
-     *     static markup
+     *                                                                      a placeholder is invalid, or a reference cannot be resolved
+     * @throws NullPointerException                                         if the source is null
+     * @throws net.kyori.adventure.text.minimessage.ParsingException        if the configured MiniMessage rejects
+     *                                                                      static markup
      * @since 1.0.0
      */
-    public ComponentTemplate<P> parse(String source) { return new Compiled(compile(source, null)); }
+    public ComponentTemplate<P> parse(String source) {
+        return new Compiled(compile(source, null));
+    }
 
     /**
      * Compiles the default source and every translation up front. Each render selects the exact
@@ -202,17 +233,17 @@ public final class Lexel<P> {
      * @param definition the default source and optional translated sources
      * @return a reusable template linked to this engine
      * @throws io.github.toxicity188.lexel.exception.TemplateParseException if a source violates a Lexel
-     *     limit or has an invalid placeholder, pattern, or reference
-     * @throws NullPointerException if the definition is null
-     * @throws net.kyori.adventure.text.minimessage.ParsingException if the configured MiniMessage rejects
-     *     static markup in a variant
+     *                                                                      limit or has an invalid placeholder, pattern, or reference
+     * @throws NullPointerException                                         if the definition is null
+     * @throws net.kyori.adventure.text.minimessage.ParsingException        if the configured MiniMessage rejects
+     *                                                                      static markup in a variant
      * @since 1.0.0
      */
     public ComponentTemplate<P> parse(ComponentDefinition definition) {
         var pattern = compileNumberPattern(definition.numberFormat(), "default definition");
         var fallback = compile(definition.value(), pattern);
         if (definition.lang().isEmpty()) return new Compiled(fallback);
-        var variants = new HashMap<String,Function<Session,Component>>();
+        var variants = new HashMap<String, Function<Session, Component>>();
         definition.lang().forEach((tag, value) -> {
             var override = compileNumberPattern(value.numberFormat(), "locale " + tag);
             variants.put(tag, compile(value.value(), override == null ? pattern : override));
@@ -228,11 +259,13 @@ public final class Lexel<P> {
         if (source.length() > 65536) throw new TemplateParseException("Template exceeds 65536 characters");
         String token;
         var lower = source.toLowerCase(Locale.ROOT);
-        do { token = "lexel_" + UUID.randomUUID().toString().replace("-", "") + "_"; }
+        do {
+            token = "lexel_" + UUID.randomUUID().toString().replace("-", "") + "_";
+        }
         while (lower.contains(token));
         final String prefix = token;
         var rewritten = new StringBuilder();
-        var parts = new ArrayList<Function<Session,Component>>();
+        var parts = new ArrayList<Function<Session, Component>>();
         boolean tag = false;
         char quote = 0;
         for (int i = 0; i < source.length();) {
@@ -247,16 +280,19 @@ public final class Lexel<P> {
                 if (quote == c) quote = 0;
                 else if (quote == 0) quote = c;
             }
-            if (c == '<' && i < source.length() && (Character.isLetter(source.charAt(i)) || source.charAt(i)=='/')) tag = true;
+            if (c == '<' && i < source.length() && (Character.isLetter(source.charAt(i)) || source.charAt(i) == '/')) tag = true;
             if (c == '>' && quote == 0) tag = false;
-            if (c != '[') { rewritten.append(c); continue; }
+            if (c != '[') {
+                rewritten.append(c);
+                continue;
+            }
             int start = i;
-            while (i < source.length() && (Character.isLetterOrDigit(source.charAt(i)) || source.charAt(i)=='_')) i++;
+            while (i < source.length() && (Character.isLetterOrDigit(source.charAt(i)) || source.charAt(i) == '_')) i++;
             if (i == start || i >= source.length() || source.charAt(i) != ':') {
                 rewritten.append(source, start - 1, i);
                 continue;
             }
-            var kind = source.substring(start,i).toLowerCase(Locale.ROOT);
+            var kind = source.substring(start, i).toLowerCase(Locale.ROOT);
             int argument = ++i;
             int format = -1;
             int depth = 1;
@@ -264,15 +300,16 @@ public final class Lexel<P> {
             while (i < source.length() && depth > 0) {
                 char ch = source.charAt(i++);
                 if (ch == '\\' && i < source.length()) i++;
-                else if (string != 0) { if (ch == string) string = 0; }
-                else if (ch == '"' || ch == '\'') string = ch;
+                else if (string != 0) {
+                    if (ch == string) string = 0;
+                } else if (ch == '"' || ch == '\'') string = ch;
                 else if (ch == '[' && ++depth > 64) throw new TemplateParseException("Placeholder nesting at " + start);
                 else if (ch == ']') depth--;
                 else if (ch == '|' && depth == 1 && format < 0 && source.startsWith(FORMAT_SUFFIX, i - 1)) {
                     format = i - 1;
                 }
             }
-            if (depth != 0 || tag) throw new TemplateParseException("Unsupported or unterminated placeholder at " + (start-1) + " in " + source);
+            if (depth != 0 || tag) throw new TemplateParseException("Unsupported or unterminated placeholder at " + (start - 1) + " in " + source);
             var arg = source.substring(argument, format < 0 ? i - 1 : format).replace("\\]", "]").replace("\\[", "[");
             rewritten.append('<').append(prefix).append(parts.size()).append('>');
             try {
@@ -280,15 +317,18 @@ public final class Lexel<P> {
                 var resolver = resolve(kind, arg, override);
                 var location = kind + ":" + arg + " at " + (start - 1);
                 parts.add(session -> {
-                    try { return resolver.apply(session); }
-                    catch (DictionaryCycleException cycle) { throw cycle; }
-                    catch (RuntimeException failure) {
+                    try {
+                        return resolver.apply(session);
+                    } catch (DictionaryCycleException cycle) {
+                        throw cycle;
+                    } catch (RuntimeException failure) {
                         throw new TemplateRenderException("Rendering " + location + " (locale " +
                             session.locale + ", dictionary " + session.stack + ")", failure);
                     }
                 });
+            } catch (RuntimeException ex) {
+                throw new TemplateParseException(kind + ":" + arg + " at " + (start - 1), ex);
             }
-            catch (RuntimeException ex) { throw new TemplateParseException(kind + ":" + arg + " at " + (start-1), ex); }
         }
         var markup = rewritten.toString();
         if (parts.isEmpty()) {
@@ -330,7 +370,7 @@ public final class Lexel<P> {
 
     private Function<Session, Component> resolve(String kind, String argument, @Nullable NumberPattern override) {
         return switch (kind) {
-            case "context" -> session -> {
+            case BuiltinPlaceholders.CONTEXT -> session -> {
                 var value = session.context.get(argument);
                 if (override == null && value instanceof ComponentLike component) return component.asComponent();
                 if (value instanceof Number number) return session.number(number, override);
@@ -339,12 +379,12 @@ public final class Lexel<P> {
                     return Component.text(value.toString());
                 throw new TemplateRenderException("Missing or unsupported context value " + argument);
             };
-            case "dict" -> {
+            case BuiltinPlaceholders.DICTIONARY -> {
                 if (override != null) throw new IllegalArgumentException("Number format requires a numeric placeholder");
                 if (!keys.contains(argument)) throw new IllegalArgumentException("Unknown dictionary key " + argument);
                 yield session -> session.reference(argument);
             }
-            case "molang" -> {
+            case BuiltinPlaceholders.MOLANG -> {
                 var expression = Molang.compile(argument, options.queries);
                 yield session -> {
                     float result = expression.apply(session.player, session.context);

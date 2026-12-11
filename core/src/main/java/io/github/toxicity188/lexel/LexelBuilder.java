@@ -7,15 +7,20 @@
 
 package io.github.toxicity188.lexel;
 
-import java.util.*;
-import java.util.function.Consumer;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import io.github.toxicity188.lexel.dictionary.DictionaryBuilder;
 import io.github.toxicity188.lexel.localization.LocaleProvider;
 import io.github.toxicity188.lexel.molang.QueryProvider;
+import io.github.toxicity188.lexel.placeholder.BuiltinPlaceholders;
 import io.github.toxicity188.lexel.placeholder.NumericPlaceholderResolver;
 import io.github.toxicity188.lexel.placeholder.PlaceholderResolver;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Configures an engine before creation. Each engine gets an independent snapshot of registrations and
@@ -26,13 +31,13 @@ import org.jetbrains.annotations.Nullable;
  * @since 1.0.0
  */
 public class LexelBuilder<P> {
-    private static final NumberPattern DEFAULT_NUMBER_FORMAT = new NumberPattern("#,##0.##");
+    private static final NumberPattern DEFAULT_NUMBER_PATTERN = new NumberPattern(Lexel.DEFAULT_NUMBER_FORMAT);
 
     MiniMessage mini = MiniMessage.miniMessage();
     LocaleProvider<P> locale = player -> null;
     DictionaryBuilder<P> dictionary = new DictionaryBuilder<>();
     final Map<String, PlaceholderResolver<P>> placeholders = new HashMap<>();
-    @Nullable NumberPattern numberFormat = DEFAULT_NUMBER_FORMAT;
+    @Nullable NumberPattern numberFormat = DEFAULT_NUMBER_PATTERN;
     final Map<String, NumericPlaceholderResolver<P>> numericPlaceholders = new HashMap<>();
     final Map<String, QueryProvider<P>> queries = new HashMap<>();
 
@@ -56,7 +61,10 @@ public class LexelBuilder<P> {
      * @throws NullPointerException if the instance is null
      * @since 1.0.0
      */
-    public LexelBuilder<P> miniMessage(MiniMessage value) { mini = Objects.requireNonNull(value); return this; }
+    public LexelBuilder<P> miniMessage(MiniMessage value) {
+        mini = Objects.requireNonNull(value);
+        return this;
+    }
 
     /**
      * Sets the provider consulted once per top-level render. A null locale selects default sources,
@@ -70,7 +78,10 @@ public class LexelBuilder<P> {
      * @throws NullPointerException if the provider is null
      * @since 1.0.0
      */
-    public LexelBuilder<P> localeProvider(LocaleProvider<P> value) { locale = Objects.requireNonNull(value); return this; }
+    public LexelBuilder<P> localeProvider(LocaleProvider<P> value) {
+        locale = Objects.requireNonNull(value);
+        return this;
+    }
 
     /**
      * Applies a contribution to this builder's dictionary immediately. Entries from all contributions are
@@ -84,10 +95,13 @@ public class LexelBuilder<P> {
      * @param configure the callback that adds or removes dictionary entries
      * @return this builder
      * @throws IllegalArgumentException if the contribution adds a duplicate key
-     * @throws NullPointerException if the callback is null
+     * @throws NullPointerException     if the callback is null
      * @since 1.0.0
      */
-    public LexelBuilder<P> dictionary(Consumer<DictionaryBuilder<P>> configure) { configure.accept(dictionary); return this; }
+    public LexelBuilder<P> dictionary(Consumer<DictionaryBuilder<P>> configure) {
+        configure.accept(dictionary);
+        return this;
+    }
 
     static String name(String key) {
         if (!key.matches("[A-Za-z_][A-Za-z_0-9]*")) throw new IllegalArgumentException("Invalid identifier " + key);
@@ -108,8 +122,8 @@ public class LexelBuilder<P> {
      * @param resolver the factory that compiles the placeholder argument into a template
      * @return this builder
      * @throws IllegalArgumentException if the identifier is invalid, already registered, or reserved by
-     *     {@code context}, {@code dict}, or {@code molang}
-     * @throws NullPointerException if the key or resolver is null
+     *                                  {@code context}, {@code dict}, or {@code molang}
+     * @throws NullPointerException     if the key or resolver is null
      * @since 1.0.0
      */
     public LexelBuilder<P> registerPlaceholder(String key, PlaceholderResolver<P> resolver) {
@@ -127,8 +141,8 @@ public class LexelBuilder<P> {
      * @param resolver the factory for the numeric callback
      * @return this builder
      * @throws IllegalArgumentException if the identifier is invalid, reserved, or already registered
-     * @throws NullPointerException if the key or resolver is null
-     * @since 1.0.0
+     * @throws NullPointerException     if the key or resolver is null
+     * @since 1.0.1
      */
     public LexelBuilder<P> registerNumericPlaceholder(String key, NumericPlaceholderResolver<P> resolver) {
         var name = name(key);
@@ -138,22 +152,21 @@ public class LexelBuilder<P> {
     }
 
     private void checkPlaceholderName(String name) {
-        if (Set.of("dict", "context", "molang").contains(name)
-            || placeholders.containsKey(name)
-            || numericPlaceholders.containsKey(name)) {
+        if (BuiltinPlaceholders.isReserved(name)) throw new IllegalArgumentException("Reserved placeholder " + name);
+        if (placeholders.containsKey(name) || numericPlaceholders.containsKey(name)) {
             throw new IllegalArgumentException("Duplicate placeholder " + name);
         }
     }
 
     /**
-     * Sets the default non-localized {@link java.text.DecimalFormat} pattern, initially {@code #,##0.##}.
+     * Sets the default non-localized {@link java.text.DecimalFormat} pattern, initially {@link Lexel#DEFAULT_NUMBER_FORMAT}.
      * Definitions, translations, and numeric placeholders can override it. Formatting uses player
      * locale symbols or {@link Locale#ROOT}.
      *
      * @param pattern a DecimalFormat pattern, or {@code null} to disable the engine default
      * @return this builder
      * @throws IllegalArgumentException if the pattern is blank or invalid
-     * @since 1.0.0
+     * @since 1.0.1
      */
     public LexelBuilder<P> numberFormat(@Nullable String pattern) {
         numberFormat = pattern == null ? null : new NumberPattern(pattern);
@@ -175,7 +188,7 @@ public class LexelBuilder<P> {
      * @param provider the callback supplying the numeric value at render time
      * @return this builder
      * @throws IllegalArgumentException if the identifier is invalid or already registered
-     * @throws NullPointerException if the key or provider is null
+     * @throws NullPointerException     if the key or provider is null
      * @since 1.0.0
      */
     public LexelBuilder<P> registerQuery(String key, QueryProvider<P> provider) {
@@ -207,8 +220,10 @@ public class LexelBuilder<P> {
      *
      * @return a new engine with the current configuration
      * @throws io.github.toxicity188.lexel.exception.TemplateParseException if a dictionary source has an
-     *     invalid placeholder, an unresolved reference, or exceeds a Lexel limit
+     *                                                                      invalid placeholder, an unresolved reference, or exceeds a Lexel limit
      * @since 1.0.0
      */
-    public Lexel<P> create() { return new Lexel<>(copy()); }
+    public Lexel<P> create() {
+        return new Lexel<>(copy());
+    }
 }

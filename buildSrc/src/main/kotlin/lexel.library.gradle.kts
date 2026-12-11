@@ -2,7 +2,10 @@ import com.vanniktech.maven.publish.JavaLibrary
 import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.SourcesJar
 
-plugins { `java-library`; id("com.vanniktech.maven.publish") }
+plugins {
+    `java-library`
+    id("com.vanniktech.maven.publish")
+}
 group = rootProject.group
 version = rootProject.version
 repositories {
@@ -16,7 +19,10 @@ java {
     withSourcesJar()
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 }
-tasks.withType<JavaCompile>().configureEach { options.release.set(21); options.encoding = "UTF-8" }
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(21)
+    options.encoding = "UTF-8"
+}
 val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
 dependencies {
     compileOnlyApi(catalog.findLibrary("annotations").get())

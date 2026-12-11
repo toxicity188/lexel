@@ -19,10 +19,12 @@ import io.github.toxicity188.lexel.ComponentTemplate;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.config.ComponentDefinition;
 import io.github.toxicity188.lexel.config.LocalizedDefinition;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -142,14 +144,14 @@ public final class LexelGson {
      * @since 1.0.0
      */
     public static <P> JsonDeserializer<ComponentTemplate<P>> templateDeserializer(Lexel<P> engine) {
-        return (node,type,context) -> engine.parse(definitionDeserializer().deserialize(node, type, context));
+        return (node, type, context) -> engine.parse(definitionDeserializer().deserialize(node, type, context));
     }
 
     /**
      * Creates a serializer that writes source definitions as mappings with canonical field names.
      *
      * @return a serializer for immutable definition data
-     * @since 1.0.0
+     * @since 1.0.1
      */
     public static JsonSerializer<ComponentDefinition> definitionSerializer() {
         return (definition, type, context) -> context.serialize(RawDefinition.from(definition), RawDefinition.class);

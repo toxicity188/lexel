@@ -13,11 +13,12 @@ import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.config.ComponentDefinition;
 import io.github.toxicity188.lexel.gaml.LexelGaml;
 import io.github.toxicity188.lexel.gson.LexelGson;
+import io.github.toxicity188.lexel.placeholder.BuiltinPlaceholders;
 import net.kyori.adventure.text.Component;
 
 public final class Example {
     public static void main(String[] args) {
-        var engine = Lexel.<Integer>builder().registerQuery("score", (p,c) -> p).create();
+        var engine = Lexel.<Integer>builder().registerQuery("score", (p, c) -> p).create();
         var type = new TypeToken<ComponentTemplate<Integer>>() {};
         var binder = LexelGson.registerTemplates(new GsonBuilder(), engine, type).create();
         var template = binder.fromJson("\"[molang:q.score + 1]\"", type);
@@ -30,7 +31,7 @@ public final class Example {
         var restored = definitions.fromJson(definitions.toJson(original), ComponentDefinition.class);
         var yaml = LexelGaml.registerDefinitions(new GamlBuilder()).create();
         var restoredYaml = yaml.fromYaml(yaml.toYaml(original), ComponentDefinition.class);
-        if (!"#,##0.##".equals(engine.numberFormat()) || !original.equals(restored) || !original.equals(restoredYaml)
+        if (!Lexel.DEFAULT_NUMBER_FORMAT.equals(engine.numberFormat()) || !BuiltinPlaceholders.isReserved("DICT") || !original.equals(restored) || !original.equals(restoredYaml)
             || !engine.parse(restored).build(6).compact().equals(Component.text("6.0 12.5%"))) {
             throw new AssertionError("Unexpected definition round trip or numeric output");
         }

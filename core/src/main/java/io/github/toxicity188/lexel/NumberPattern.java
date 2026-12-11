@@ -11,7 +11,9 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 
-/** Compiles a pattern once and creates independent formatters for render sessions. */
+/**
+ * Compiles a pattern once and creates independent formatters for render sessions.
+ */
 final class NumberPattern {
     private final String pattern;
     private final DecimalFormat prototype;

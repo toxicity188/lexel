@@ -7,7 +7,7 @@
 
 package io.github.toxicity188.lexel.bukkit;
 
-import io.github.toxicity188.lexel.*;
+import io.github.toxicity188.lexel.LexelBuilder;
 import io.github.toxicity188.lexel.placeholder.NumericPlaceholderResolver;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
@@ -35,7 +35,9 @@ public final class BukkitLexel {
      * @return a new builder with Paper defaults
      * @since 1.0.0
      */
-    public static Builder builder() { return new Builder(); }
+    public static Builder builder() {
+        return new Builder();
+    }
 
     /**
      * Configures a Paper engine while preserving access to the optional PlaceholderAPI hook in fluent
@@ -107,7 +109,7 @@ public final class BukkitLexel {
          * @param resolver the factory that compiles each placeholder occurrence
          * @return this Paper builder
          * @throws IllegalArgumentException if the identifier is invalid, reserved, or already registered
-         * @throws NullPointerException if the key or resolver is null
+         * @throws NullPointerException     if the key or resolver is null
          * @since 1.0.0
          */
         @Override
@@ -116,14 +118,20 @@ public final class BukkitLexel {
             return this;
         }
 
-        /** {@inheritDoc} */
+        /**
+         * {@inheritDoc}
+         * @since 1.0.1
+         */
         @Override
         public Builder numberFormat(@Nullable String pattern) {
             super.numberFormat(pattern);
             return this;
         }
 
-        /** {@inheritDoc} */
+        /**
+         * {@inheritDoc}
+         * @since 1.0.1
+         */
         @Override
         public Builder registerNumericPlaceholder(
             String key,
@@ -145,7 +153,7 @@ public final class BukkitLexel {
          * @param provider the numeric callback evaluated on demand
          * @return this Paper builder
          * @throws IllegalArgumentException if the identifier is invalid or already registered
-         * @throws NullPointerException if the key or provider is null
+         * @throws NullPointerException     if the key or provider is null
          * @since 1.0.0
          */
         @Override
@@ -165,7 +173,7 @@ public final class BukkitLexel {
          * @param configure the callback that adds or removes dictionary entries
          * @return this Paper builder
          * @throws IllegalArgumentException if the contribution adds a duplicate key
-         * @throws NullPointerException if the callback is null
+         * @throws NullPointerException     if the callback is null
          * @since 1.0.0
          */
         @Override

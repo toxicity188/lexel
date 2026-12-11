@@ -7,15 +7,20 @@
 
 package io.github.toxicity188.lexel;
 
-import java.io.IOException;
-import java.util.*;
-import java.util.function.BiFunction;
 import io.github.toxicity188.lexel.context.Context;
-import io.github.toxicity188.lexel.exception.*;
+import io.github.toxicity188.lexel.exception.TemplateParseException;
+import io.github.toxicity188.lexel.exception.TemplateRenderException;
 import io.github.toxicity188.lexel.molang.QueryProvider;
 import org.redlance.mocha.parser.MolangParser;
 import org.redlance.mocha.runtime.MolangInterpreter;
-import org.redlance.mocha.runtime.value.*;
+import org.redlance.mocha.runtime.value.ObjectProperty;
+import org.redlance.mocha.runtime.value.ObjectValue;
+import org.redlance.mocha.runtime.value.Value;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiFunction;
 
 /**
  * Compiles scalar MoLang placeholders and evaluates them with invocation-local query bindings.
@@ -33,7 +38,7 @@ final class Molang {
      * @param queries the registered query providers used for fallback lookup
      * @return the callback that evaluates the expression
      * @throws TemplateParseException if the source violates the length or scalar restrictions, or the
-     *     parser reports an I/O failure
+     *                                parser reports an I/O failure
      * @since 1.0.0
      */
     static <P> BiFunction<P, Context, Float> compile(String source, Map<String, QueryProvider<P>> queries) {
@@ -59,20 +64,26 @@ final class Molang {
                         if (provider == null) throw new TemplateRenderException("Unknown numeric query " + key);
                         number = provider.evaluate(player, context);
                     }
-                    if (!Float.isFinite((float)number)) throw new TemplateRenderException("Non-finite query " + key);
+                    if (!Float.isFinite((float) number)) throw new TemplateRenderException("Non-finite query " + key);
                     return ObjectProperty.property(Value.of(number), false);
                 };
                 try {
                     var interpreter = MolangInterpreter.standard().evaluationLimit(4096)
-                        .handleEvaluationLimit(error -> { throw error; });
+                        .handleEvaluationLimit(error -> {
+                            throw error;
+                        });
                     float result = interpreter.eval(expressions, scope -> {
                         scope.set("q", query);
                         scope.set("query", query);
                     });
                     if (!Float.isFinite(result)) throw new TemplateRenderException("Non-finite result");
                     return result;
-                } catch (RuntimeException ex) { throw new TemplateRenderException("Evaluating " + source, ex); }
+                } catch (RuntimeException ex) {
+                    throw new TemplateRenderException("Evaluating " + source, ex);
+                }
             };
-        } catch (IOException ex) { throw new TemplateParseException("Parsing " + source, ex); }
+        } catch (IOException ex) {
+            throw new TemplateParseException("Parsing " + source, ex);
+        }
     }
 }

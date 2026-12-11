@@ -55,7 +55,10 @@ public final class ContextBuilder {
      * @throws NullPointerException if the key is null
      * @since 1.0.0
      */
-    public ContextBuilder remove(String key) { values.remove(Objects.requireNonNull(key)); return this; }
+    public ContextBuilder remove(String key) {
+        values.remove(Objects.requireNonNull(key));
+        return this;
+    }
 
     /**
      * Copies the current mappings into an immutable context independent of later builder changes.
@@ -68,5 +71,7 @@ public final class ContextBuilder {
      * @return a shallow snapshot of the current mappings
      * @since 1.0.0
      */
-    public Context build() { return new Context(values); }
+    public Context build() {
+        return new Context(values);
+    }
 }

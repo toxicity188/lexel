@@ -1,6 +1,6 @@
 # Number formatting
 
-Lexel formats Context numbers, MoLang results and custom numeric placeholders at insertion time. A new engine uses the Java `DecimalFormat` pattern `#,##0.##`. Read the engine snapshot through `Lexel.numberFormat()`. Calling `LexelBuilder.numberFormat(null)` disables the engine default. With no active pattern, Context and custom numbers use their string representation and MoLang uses its shortest plain decimal output.
+Lexel formats Context numbers, MoLang results and custom numeric placeholders at insertion time. A new engine uses the Java `DecimalFormat` pattern `#,##0.##`, exposed as `Lexel.DEFAULT_NUMBER_FORMAT`. Read the engine snapshot through `Lexel.numberFormat()`. Calling `LexelBuilder.numberFormat(null)` disables the engine default. With no active pattern, Context and custom numbers use their string representation and MoLang uses its shortest plain decimal output.
 
 ```java
 var engine = Lexel.<Locale>builder()

@@ -8,6 +8,7 @@
 package io.github.toxicity188.lexel.placeholder;
 
 import io.github.toxicity188.lexel.context.Context;
+
 import java.util.function.BiFunction;
 
 /**
@@ -15,7 +16,7 @@ import java.util.function.BiFunction;
  *
  * @param <P> the player type
  * @see PlaceholderResolver
- * @since 1.0.0
+ * @since 1.0.1
  */
 @FunctionalInterface
 public interface NumericPlaceholderResolver<P> {
@@ -24,6 +25,7 @@ public interface NumericPlaceholderResolver<P> {
      *
      * @param argument the placeholder argument
      * @return a non-null callback that returns a non-null number for the player and context
+     * @since 1.0.1
      */
     BiFunction<P, Context, ? extends Number> compile(String argument);
 }

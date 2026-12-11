@@ -7,8 +7,9 @@
 
 package io.github.toxicity188.lexel.context;
 
-import java.util.Map;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Map;
 
 /**
  * Immutable, shallow snapshot of case-sensitive inputs for one render. Objects stored in the context
@@ -21,7 +22,9 @@ public final class Context {
     private static final Context EMPTY = new Context(Map.of());
     private final Map<String, Object> values;
 
-    Context(Map<String, Object> values) { this.values = Map.copyOf(values); }
+    Context(Map<String, Object> values) {
+        this.values = Map.copyOf(values);
+    }
 
     /**
      * Provides the shared immutable context with no mappings.
@@ -33,7 +36,9 @@ public final class Context {
      * @return the empty context
      * @since 1.0.0
      */
-    public static Context empty() { return EMPTY; }
+    public static Context empty() {
+        return EMPTY;
+    }
 
     /**
      * Starts a mutable builder with no mappings.
@@ -44,7 +49,9 @@ public final class Context {
      * @return a new empty context builder
      * @since 1.0.0
      */
-    public static ContextBuilder builder() { return new ContextBuilder(); }
+    public static ContextBuilder builder() {
+        return new ContextBuilder();
+    }
 
     /**
      * Copies the current mappings into an independent builder. Stored objects are shared with the
@@ -73,7 +80,9 @@ public final class Context {
      * @return the unmodifiable map with the original object values
      * @since 1.0.0
      */
-    public Map<String, Object> values() { return values; }
+    public Map<String, Object> values() {
+        return values;
+    }
 
     /**
      * Checks for an exact case-sensitive key.
@@ -87,7 +96,9 @@ public final class Context {
      * @throws NullPointerException if the key is null
      * @since 1.0.0
      */
-    public boolean contains(String key) { return values.containsKey(key); }
+    public boolean contains(String key) {
+        return values.containsKey(key);
+    }
 
     /**
      * Looks up the original object for an exact case-sensitive key.
@@ -101,7 +112,9 @@ public final class Context {
      * @throws NullPointerException if the key is null
      * @since 1.0.0
      */
-    public @Nullable Object get(String key) { return values.get(key); }
+    public @Nullable Object get(String key) {
+        return values.get(key);
+    }
 
     /**
      * Looks up a value and checks that it is an instance of the supplied type.
@@ -114,7 +127,7 @@ public final class Context {
      * @param key the case-sensitive context key to look up
      * @param type the class used to check and cast the value
      * @return the typed value, or {@code null} if the key is absent
-     * @throws ClassCastException if the stored value has an incompatible type
+     * @throws ClassCastException   if the stored value has an incompatible type
      * @throws NullPointerException if the key is null, or if the type is null for a present key
      * @since 1.0.0
      */

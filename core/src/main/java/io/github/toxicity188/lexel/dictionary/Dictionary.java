@@ -7,9 +7,13 @@
 
 package io.github.toxicity188.lexel.dictionary;
 
-import java.util.*;
 import io.github.toxicity188.lexel.ComponentTemplate;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Immutable snapshot of dictionary entries linked for rendering. Dictionary keys are case-sensitive
@@ -32,7 +36,9 @@ public record Dictionary<P>(Map<String, ComponentTemplate<P>> entries) {
      * @throws NullPointerException if the supplied map is null
      * @since 1.0.0
      */
-    public Dictionary { entries = Collections.unmodifiableMap(new LinkedHashMap<>(entries)); }
+    public Dictionary {
+        entries = Collections.unmodifiableMap(new LinkedHashMap<>(entries));
+    }
 
     /**
      * Looks up a compiled template using an exact key. Calling the retrieved template directly starts a
@@ -47,7 +53,9 @@ public record Dictionary<P>(Map<String, ComponentTemplate<P>> entries) {
      * @return the mapped template, or {@code null} if absent
      * @since 1.0.0
      */
-    public @Nullable ComponentTemplate<P> get(String key) { return entries.get(key); }
+    public @Nullable ComponentTemplate<P> get(String key) {
+        return entries.get(key);
+    }
 
     /**
      * Checks whether the dictionary contains the exact key.
@@ -60,7 +68,9 @@ public record Dictionary<P>(Map<String, ComponentTemplate<P>> entries) {
      * @return {@code true} if the key is present
      * @since 1.0.0
      */
-    public boolean contains(String key) { return entries.containsKey(key); }
+    public boolean contains(String key) {
+        return entries.containsKey(key);
+    }
 
     /**
      * Exposes the registered dictionary keys in registration order.
@@ -72,5 +82,7 @@ public record Dictionary<P>(Map<String, ComponentTemplate<P>> entries) {
      * @return the unmodifiable key set of this snapshot
      * @since 1.0.0
      */
-    public Set<String> keys() { return entries.keySet(); }
+    public Set<String> keys() {
+        return entries.keySet();
+    }
 }

@@ -7,8 +7,9 @@
 
 package io.github.toxicity188.lexel.config;
 
-import java.util.*;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.*;
 
 /**
  * Holds the default template source and its localized alternatives. Locale tags are canonicalized
@@ -36,10 +37,10 @@ public record ComponentDefinition(
      * @param value the default source, which may be empty
      * @param lang the translations to copy, or {@code null} for an empty map
      * @param numberFormat the optional DecimalFormat pattern, validated at template compilation
-     * @throws NullPointerException if the default source, a locale tag, or a translation is null
+     * @throws NullPointerException               if the default source, a locale tag, or a translation is null
      * @throws java.util.IllformedLocaleException if a locale tag is ill-formed
-     * @throws IllegalArgumentException if two locale tags normalize to the same tag
-     * @since 1.0.0
+     * @throws IllegalArgumentException           if two locale tags normalize to the same tag
+     * @since 1.0.1
      */
     public ComponentDefinition(
         String value,
@@ -79,5 +80,18 @@ public record ComponentDefinition(
      * @throws NullPointerException if the default source is null
      * @since 1.0.0
      */
-    public ComponentDefinition(String value) { this(value, Map.of()); }
+    public ComponentDefinition(String value) {
+        this(value, Map.of());
+    }
+
+    /**
+     * Returns the number format override for this source.
+     *
+     * @return the DecimalFormat pattern, or {@code null} to inherit
+     * @since 1.0.1
+     */
+    @Override
+    public @Nullable String numberFormat() {
+        return numberFormat;
+    }
 }

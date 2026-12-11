@@ -7,8 +7,9 @@
 
 package io.github.toxicity188.lexel.config;
 
-import java.util.Objects;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * Holds the template source for one locale. Each translation is compiled with the same rules as the
@@ -25,6 +26,7 @@ public record LocalizedDefinition(String value, @Nullable String numberFormat) {
      * @param value the translated source, which may be empty
      * @param numberFormat the optional DecimalFormat pattern, validated at template compilation
      * @throws NullPointerException if the translated source is null
+     * @since 1.0.1
      */
     public LocalizedDefinition {
         Objects.requireNonNull(value);
@@ -43,5 +45,16 @@ public record LocalizedDefinition(String value, @Nullable String numberFormat) {
      */
     public LocalizedDefinition(String value) {
         this(value, null);
+    }
+
+    /**
+     * Returns the number format override for this source.
+     *
+     * @return the DecimalFormat pattern, or {@code null} to inherit
+     * @since 1.0.1
+     */
+    @Override
+    public @Nullable String numberFormat() {
+        return numberFormat;
     }
 }

@@ -8,6 +8,7 @@
 package io.github.toxicity188.lexel.molang;
 
 import io.github.toxicity188.lexel.context.Context;
+
 /**
  * Supplies a numeric value when MoLang looks up a registered query. The {@code q} and {@code query}
  * bindings share the same registrations.

@@ -20,7 +20,9 @@ public class TemplateRenderException extends LexelException {
      * @param message the diagnostic message for the render failure
      * @since 1.0.0
      */
-    public TemplateRenderException(String message) { super(message); }
+    public TemplateRenderException(String message) {
+        super(message);
+    }
 
     /**
      * Creates an exception with the supplied diagnostic and underlying cause.
@@ -29,5 +31,7 @@ public class TemplateRenderException extends LexelException {
      * @param cause the underlying failure, or {@code null} if unavailable
      * @since 1.0.0
      */
-    public TemplateRenderException(String message, Throwable cause) { super(message, cause); }
+    public TemplateRenderException(String message, Throwable cause) {
+        super(message, cause);
+    }
 }

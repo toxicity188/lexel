@@ -8,6 +8,7 @@
 package io.github.toxicity188.lexel.localization;
 
 import java.util.Locale;
+
 /**
  * Supplies the locale used for server-side selection of localized template sources. The engine uses
  * the same resolved locale across all dictionary entries in a render.

@@ -11,6 +11,7 @@ import io.github.toxicity188.gaml.GamlBuilder;
 import io.github.toxicity188.gaml.adapter.YamlDeserializer;
 import io.github.toxicity188.gaml.adapter.YamlSerializer;
 import io.github.toxicity188.gaml.annotation.SerializedName;
+import io.github.toxicity188.gaml.annotation.YamlNonNull;
 import io.github.toxicity188.gaml.annotation.YamlNullable;
 import io.github.toxicity188.gaml.reflect.TypeToken;
 import io.github.toxicity188.gaml.tree.YamlElement;
@@ -21,10 +22,12 @@ import io.github.toxicity188.lexel.ComponentTemplate;
 import io.github.toxicity188.lexel.Lexel;
 import io.github.toxicity188.lexel.config.ComponentDefinition;
 import io.github.toxicity188.lexel.config.LocalizedDefinition;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -42,7 +45,7 @@ public final class LexelGaml {
     private LexelGaml() {}
 
     private record RawDefinition(
-        @SerializedName("value") String value,
+        @SerializedName("value") @YamlNonNull String value,
         @SerializedName("lang") @YamlNullable @Nullable Map<String, RawTranslation> lang,
         @SerializedName("number-format") @YamlNullable @Nullable String numberFormat
     ) {
@@ -50,7 +53,7 @@ public final class LexelGaml {
             var translations = new LinkedHashMap<String, LocalizedDefinition>();
             if (lang != null) {
                 lang.forEach((tag, translation) ->
-                    translations.put(tag, new LocalizedDefinition(translation.value(), translation.numberFormat())));
+                    translations.put(tag, Objects.requireNonNull(translation, "Null translation at lang." + tag).toDefinition()));
             }
             return new ComponentDefinition(value, translations, numberFormat);
         }
@@ -64,13 +67,12 @@ public final class LexelGaml {
     }
 
     private record RawTranslation(
-        @SerializedName("value") String value,
+        @SerializedName("value") @YamlNonNull String value,
         @SerializedName("number-format") @YamlNullable @Nullable String numberFormat
-    ) {}
-
-    private static Map<String, YamlElement> fields(YamlElement node) {
-        if (node instanceof YamlMapping mapping) return mapping.entries();
-        throw new IllegalArgumentException("Expected mapping");
+    ) {
+        LocalizedDefinition toDefinition() {
+            return new LocalizedDefinition(value, numberFormat);
+        }
     }
 
     private static boolean isString(@Nullable YamlElement node) {
@@ -81,24 +83,30 @@ public final class LexelGaml {
         for (var field : fields.keySet()) {
             if (!allowed.contains(field)) throw new IllegalArgumentException("Unexpected field " + path + field);
         }
-        if (!isString(fields.get("value"))) throw new IllegalArgumentException("Expected string at " + path + "value");
-        switch (fields.get("number-format")) {
+        validateString(fields.get("value"), path + "value");
+        validateString(fields.get("number-format"), path + "number-format");
+    }
+
+    private static void validateString(@Nullable YamlElement node, String path) {
+        switch (node) {
             case null -> {}
             case YamlNull ignored -> {}
-            case YamlElement pattern -> {
-                if (!isString(pattern)) throw new IllegalArgumentException("Expected string at " + path + "number-format");
+            case YamlElement value -> {
+                if (!isString(value)) throw new IllegalArgumentException("Expected string at " + path);
             }
         }
     }
 
     private static void validateDefinition(YamlElement node) {
-        var fields = fields(node);
+        if (!(node instanceof YamlMapping mapping)) return;
+        var fields = mapping.entries();
         validateFields(fields, "", DEFINITION_FIELDS);
-        switch (fields.get("lang")) {
-            case null -> {}
-            case YamlNull ignored -> {}
-            case YamlElement lang -> fields(lang).forEach((tag, translation) ->
-                validateFields(fields(translation), "lang." + tag + ".", TRANSLATION_FIELDS));
+        if (fields.get("lang") instanceof YamlMapping lang) {
+            lang.entries().forEach((tag, translation) -> {
+                if (translation instanceof YamlMapping entry) {
+                    validateFields(entry.entries(), "lang." + tag + ".", TRANSLATION_FIELDS);
+                }
+            });
         }
     }
 
@@ -147,7 +155,7 @@ public final class LexelGaml {
      * @since 1.0.0
      */
     public static <P> YamlDeserializer<ComponentTemplate<P>> templateDeserializer(Lexel<P> engine) {
-        return (node,type,context) -> engine.parse(Objects.requireNonNull(definitionDeserializer().deserialize(node, type, context)));
+        return (node, type, context) -> engine.parse(Objects.requireNonNull(definitionDeserializer().deserialize(node, type, context)));
     }
 
     /**
@@ -155,7 +163,7 @@ public final class LexelGaml {
      * A null definition is written as a YAML null.
      *
      * @return a serializer for immutable definition data
-     * @since 1.0.0
+     * @since 1.0.1
      */
     public static YamlSerializer<ComponentDefinition> definitionSerializer() {
         return (definition, type, context) -> {

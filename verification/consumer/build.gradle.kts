@@ -29,7 +29,10 @@ val prepareRepository = tasks.register<Sync>("prepareRepository") {
     for (module in listOf("core", "gson", "gaml", "bukkit", "velocity")) {
         val name = "lexel-$module"
         into("io/github/toxicity188/lexel/$name/$lexelVersion") {
-            from("../../$module/build/libs") { include("*.jar"); rename { "lexel-$it" } }
+            from("../../$module/build/libs") {
+                include("*.jar")
+                rename { "lexel-$it" }
+            }
             from("../../$module/build/publications/maven/pom-default.xml") { rename { "$name-$lexelVersion.pom" } }
             from("../../$module/build/publications/maven/module.json") { rename { "$name-$lexelVersion.module" } }
         }

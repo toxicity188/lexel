@@ -35,3 +35,5 @@ var result = template.build("Kai"); // Bold text "zone:north"
 `<bold>[context:name]</bold>` puts a placeholder inside styled text. `<hover:show_text:'Static help'>[context:name]</hover>` works with a static tooltip. `<hover:show_text:'[context:name]'>Help</hover>` fails during compilation. Bracket placeholders in MiniMessage tag arguments, including hover text and click commands, are unsupported. Standard static MiniMessage tags retain their normal meaning.
 
 Use `registerNumericPlaceholder` when a custom resolver returns a `Number`. Lexel applies the [active number format](number-format.md) when it inserts the result.
+
+Use `BuiltinPlaceholders.isReserved(name)` to check built-in identifiers case-insensitively before registration. Registration reports reserved identifiers and duplicate custom registrations separately.

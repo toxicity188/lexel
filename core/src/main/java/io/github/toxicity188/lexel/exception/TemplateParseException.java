@@ -19,7 +19,9 @@ public class TemplateParseException extends LexelException {
      * @param message the diagnostic message for the source or placeholder
      * @since 1.0.0
      */
-    public TemplateParseException(String message) { super(message); }
+    public TemplateParseException(String message) {
+        super(message);
+    }
 
     /**
      * Creates an exception with the supplied diagnostic and underlying cause.
@@ -28,5 +30,7 @@ public class TemplateParseException extends LexelException {
      * @param cause the underlying failure, or {@code null} if unavailable
      * @since 1.0.0
      */
-    public TemplateParseException(String message, Throwable cause) { super(message, cause); }
+    public TemplateParseException(String message, Throwable cause) {
+        super(message, cause);
+    }
 }

@@ -31,12 +31,12 @@ public interface ComponentTemplate<P> {
      * @param player the current player
      * @param context the input values for this invocation
      * @return the rendered component
-     * @throws io.github.toxicity188.lexel.exception.TemplateRenderException if an engine-owned
-     *     placeholder or dictionary expansion fails
+     * @throws io.github.toxicity188.lexel.exception.TemplateRenderException  if an engine-owned
+     *                                                                        placeholder or dictionary expansion fails
      * @throws io.github.toxicity188.lexel.exception.DictionaryCycleException if an engine-owned render
-     *     encounters an active dictionary reference again
-     * @throws net.kyori.adventure.text.minimessage.ParsingException if the configured MiniMessage rejects
-     *     dynamic markup during rendering
+     *                                                                        encounters an active dictionary reference again
+     * @throws net.kyori.adventure.text.minimessage.ParsingException          if the configured MiniMessage rejects
+     *                                                                        dynamic markup during rendering
      * @since 1.0.0
      */
     Component build(P player, Context context);
@@ -52,10 +52,12 @@ public interface ComponentTemplate<P> {
      * @param player the current player
      * @return the rendered component
      * @throws io.github.toxicity188.lexel.exception.TemplateRenderException if an engine-owned
-     *     placeholder or dictionary expansion fails
-     * @throws net.kyori.adventure.text.minimessage.ParsingException if the configured MiniMessage rejects
-     *     dynamic markup during rendering
+     *                                                                       placeholder or dictionary expansion fails
+     * @throws net.kyori.adventure.text.minimessage.ParsingException         if the configured MiniMessage rejects
+     *                                                                       dynamic markup during rendering
      * @since 1.0.0
      */
-    default Component build(P player) { return build(player, Context.empty()); }
+    default Component build(P player) {
+        return build(player, Context.empty());
+    }
 }
