@@ -11,10 +11,13 @@ import io.github.toxicity188.lexel.config.ComponentDefinition;
 import io.github.toxicity188.lexel.config.LocalizedDefinition;
 import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.lexel.exception.TemplateParseException;
+import io.github.toxicity188.lexel.exception.TemplateRenderException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -62,7 +65,7 @@ class NumberFormatTest {
             .localeProvider(locale -> locale)
             .numberFormat("0.000")
             .dictionary(dictionary -> dictionary.put("plain", "[context:value]")
-                .put("percentage", new ComponentDefinition("[molang:q.value]", null, "0%")))
+                .put("percentage", new ComponentDefinition("[molang:q.value|format=\"0%\"] [context:value]", null, "0.0000")))
             .create();
         var template = engine.parse(new ComponentDefinition(source, Map.of(
             "de", new LocalizedDefinition(source),
@@ -70,17 +73,61 @@ class NumberFormatTest {
         ), "0.00"));
         var context = Context.builder().put("value", new BigDecimal("0.125")).build();
         assertEquals("0.125", text(engine.dictionary().get("plain").build(Locale.US, context)));
-        assertEquals("0.12|12%|0.12", text(template.build(Locale.ROOT, context)));
+        assertEquals("0.12|12% 0.1250|0.12", text(template.build(Locale.ROOT, context)));
         try (var executor = Executors.newFixedThreadPool(8)) {
-            var jobs = new java.util.ArrayList<java.util.concurrent.Callable<String>>();
+            var jobs = new ArrayList<Callable<String>>();
             for (int i = 0; i < 100; i++) {
                 var locale = i % 2 == 0 ? Locale.GERMANY : Locale.US;
                 jobs.add(() -> text(template.build(locale, context)));
             }
             var results = executor.invokeAll(jobs);
             for (int i = 0; i < results.size(); i++) {
-                assertEquals(i % 2 == 0 ? "0,12|12%|0,12" : "12.5%|12%|12.5%", results.get(i).get());
+                assertEquals(i % 2 == 0 ? "0,12|12% 0,1250|0,12" : "12.5%|12% 0.1250|12.5%", results.get(i).get());
             }
+        }
+    }
+
+    @Test
+    void defaultPatternIsSnapshottedAndCanBeDisabled() {
+        var builder = Lexel.<String>builder();
+        var first = builder.create();
+        var disabled = builder.numberFormat(null).create();
+        assertEquals("#,##0.##", first.numberFormat());
+        assertNull(disabled.numberFormat());
+        assertNull(disabled.newBuilder().create().numberFormat());
+
+        var context = Context.builder().put("amount", new BigDecimal("1234.567")).build();
+        assertEquals("1,234.57", text(first.parse("[context:amount]").build("player", context)));
+        assertEquals("1234.567", text(disabled.parse("[context:amount]").build("player", context)));
+        assertEquals("1,234.567",
+            text(disabled.parse("[context:amount|format=\"#,##0.000\"]").build("player", context)));
+    }
+
+    @Test
+    void inlineFormatsUseExactInputsAndDoNotChangeAdjacentPlaceholders() {
+        var engine = Lexel.<String>builder()
+            .registerNumericPlaceholder("custom", key -> (player, context) -> context.get(key, BigDecimal.class))
+            .create();
+        var context = Context.builder()
+            .put("ratio", new BigDecimal("0.123456789123456789"))
+            .put("total", new BigInteger("9007199254740993"))
+            .build();
+        var template = engine.parse("""
+            [molang:0.1|format="0.000000000000"] [context:total|format="0"]
+            [custom:ratio|format="0.0000000000000000%"] [context:ratio]
+            [context:total|format="'[x]'0"]""");
+        assertEquals("0.100000000000 9007199254740993\n12.3456789123456789% 0.12\n[x]9007199254740993",
+            text(template.build("player", context)));
+    }
+
+    @Test
+    void rejectsNonFiniteNumbersEvenWhenTheEngineDefaultIsDisabled() {
+        var engine = Lexel.<String>builder().numberFormat(null)
+            .registerNumericPlaceholder("custom", key -> (player, context) -> Float.NEGATIVE_INFINITY)
+            .create();
+        var context = Context.builder().put("n", Double.NaN).put("infinity", Double.POSITIVE_INFINITY).build();
+        for (var source : new String[]{"[context:n]", "[context:infinity]", "[molang:q.infinity]", "[custom:x]"}) {
+            assertThrows(TemplateRenderException.class, () -> engine.parse(source).build("player", context));
         }
     }
 
@@ -95,5 +142,9 @@ class NumberFormatTest {
         var failure = assertThrows(TemplateParseException.class, () -> engine.parse(
             new ComponentDefinition("static", Map.of("de", new LocalizedDefinition("statisch", "0.0.0")))));
         assertTrue(failure.getMessage().contains("de"));
+        assertThrows(TemplateParseException.class, () -> engine.parse("[context:x|format=\"0.0.0\"]"));
+        assertThrows(TemplateParseException.class, () -> engine.parse("[context:x|format=0]"));
+        var template = engine.parse("[context:x|format=\"0\"]");
+        assertThrows(TemplateRenderException.class, () -> template.build("player", Context.builder().put("x", "3").build()));
     }
 }

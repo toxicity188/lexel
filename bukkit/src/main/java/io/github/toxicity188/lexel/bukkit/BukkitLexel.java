@@ -8,8 +8,10 @@
 package io.github.toxicity188.lexel.bukkit;
 
 import io.github.toxicity188.lexel.*;
+import io.github.toxicity188.lexel.placeholder.NumericPlaceholderResolver;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Creates Lexel builders for Paper players. The defaults use the player's locale and expose platform
@@ -114,16 +116,18 @@ public final class BukkitLexel {
             return this;
         }
 
+        /** {@inheritDoc} */
         @Override
-        public Builder numberFormat(@org.jetbrains.annotations.Nullable String pattern) {
+        public Builder numberFormat(@Nullable String pattern) {
             super.numberFormat(pattern);
             return this;
         }
 
+        /** {@inheritDoc} */
         @Override
         public Builder registerNumericPlaceholder(
             String key,
-            io.github.toxicity188.lexel.placeholder.NumericPlaceholderResolver<Player> resolver
+            NumericPlaceholderResolver<Player> resolver
         ) {
             super.registerNumericPlaceholder(key, resolver);
             return this;

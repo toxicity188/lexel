@@ -12,8 +12,8 @@ import io.github.toxicity188.lexel.context.Context;
 import io.github.toxicity188.lexel.dictionary.Dictionary;
 import io.github.toxicity188.lexel.exception.*;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.util.*;
 import java.util.function.Function;
 import net.kyori.adventure.text.*;
@@ -30,6 +30,8 @@ import org.jetbrains.annotations.Nullable;
  * @since 1.0.0
  */
 public final class Lexel<P> {
+    private static final String FORMAT_SUFFIX = "|format=";
+
     private final LexelBuilder<P> options;
     private final Set<String> keys;
     private final Dictionary<P> dictionary;
@@ -88,15 +90,20 @@ public final class Lexel<P> {
      */
     public LexelBuilder<P> newBuilder() { return options.copy(); }
 
-    static DecimalFormat decimalFormat(String pattern, Locale locale) {
-        if (pattern.isBlank()) throw new IllegalArgumentException("Blank number format");
-        return new DecimalFormat(pattern, DecimalFormatSymbols.getInstance(locale));
+    /**
+     * Returns the default pattern captured when this engine was created.
+     *
+     * @return the DecimalFormat pattern, or {@code null} if the engine default is disabled
+     * @since 1.0.0
+     */
+    public @Nullable String numberFormat() {
+        return options.numberFormat == null ? null : options.numberFormat.pattern();
     }
 
-    private static void validateNumberFormat(@Nullable String pattern, String location) {
-        if (pattern == null) return;
+    private static @Nullable NumberPattern compileNumberPattern(@Nullable String pattern, String location) {
+        if (pattern == null) return null;
         try {
-            decimalFormat(pattern, Locale.ROOT);
+            return new NumberPattern(pattern);
         } catch (IllegalArgumentException failure) {
             throw new TemplateParseException("Invalid number format for " + location, failure);
         }
@@ -105,9 +112,9 @@ public final class Lexel<P> {
     private final class Session {
         final P player;
         final Context context;
-        final @org.jetbrains.annotations.Nullable Locale locale;
+        final @Nullable Locale locale;
         final Deque<String> stack = new ArrayDeque<>();
-        @Nullable String numberFormat = options.numberFormat;
+        @Nullable NumberPattern numberFormat = options.numberFormat;
         @Nullable Map<String, DecimalFormat> numberFormats;
         int expansions;
         Session(P player, Context context) {
@@ -116,12 +123,19 @@ public final class Lexel<P> {
             locale = options.locale.locale(player);
         }
 
-        Component number(Number value) {
-            if (numberFormat == null) return Component.text(value.toString());
+        Component number(Number value, @Nullable NumberPattern override) {
+            if (!(value instanceof BigInteger || value instanceof BigDecimal) && !Double.isFinite(value.doubleValue())) {
+                throw new TemplateRenderException("Non-finite numeric placeholder result");
+            }
+            var active = override == null ? numberFormat : override;
+            if (active == null) return Component.text(value.toString());
             if (numberFormats == null) numberFormats = new HashMap<>();
-            var format = numberFormats.computeIfAbsent(numberFormat,
-                pattern -> decimalFormat(pattern, locale == null ? Locale.ROOT : locale));
-            return Component.text(format.format(value));
+            var formatter = numberFormats.computeIfAbsent(active.pattern(),
+                ignored -> active.formatter(locale == null ? Locale.ROOT : locale));
+            // Widening a float to double exposes digits beyond the float's decimal precision.
+            var decimal = value instanceof Float floatValue && floatValue != 0
+                ? new BigDecimal(Float.toString(floatValue)) : value;
+            return Component.text(formatter.format(decimal));
         }
 
         Component reference(String key) {
@@ -154,7 +168,8 @@ public final class Lexel<P> {
      * Prepares MiniMessage source and compiles each bracket placeholder occurrence. Static templates
      * reuse their parsed component. Dynamic templates insert components while deserializing the
      * prepared markup for each render. Bracket placeholders are supported in visible text.
-     * MiniMessage tag arguments, including hover text, reject bracket placeholders.
+     * MiniMessage tag arguments, including hover text, reject bracket placeholders. Numeric
+     * placeholders can override the active pattern with {@code [context:total|format="#,##0.00"]}.
      * {@snippet :
      * var engine = Lexel.<String>builder().create();
      * var template = engine.parse("<yellow>Score: [molang:q.score]");
@@ -187,21 +202,19 @@ public final class Lexel<P> {
      * @param definition the default source and optional translated sources
      * @return a reusable template linked to this engine
      * @throws io.github.toxicity188.lexel.exception.TemplateParseException if a source violates a Lexel
-     *     limit or has an invalid placeholder or reference
+     *     limit or has an invalid placeholder, pattern, or reference
      * @throws NullPointerException if the definition is null
      * @throws net.kyori.adventure.text.minimessage.ParsingException if the configured MiniMessage rejects
      *     static markup in a variant
      * @since 1.0.0
      */
     public ComponentTemplate<P> parse(ComponentDefinition definition) {
-        var pattern = definition.numberFormat();
-        validateNumberFormat(pattern, "default definition");
+        var pattern = compileNumberPattern(definition.numberFormat(), "default definition");
         var fallback = compile(definition.value(), pattern);
         if (definition.lang().isEmpty()) return new Compiled(fallback);
         var variants = new HashMap<String,Function<Session,Component>>();
         definition.lang().forEach((tag, value) -> {
-            var override = value.numberFormat();
-            validateNumberFormat(override, "locale " + tag);
+            var override = compileNumberPattern(value.numberFormat(), "locale " + tag);
             variants.put(tag, compile(value.value(), override == null ? pattern : override));
         });
         return new Compiled(session -> {
@@ -211,7 +224,7 @@ public final class Lexel<P> {
         });
     }
 
-    private Function<Session,Component> compile(String source, @Nullable String pattern) {
+    private Function<Session, Component> compile(String source, @Nullable NumberPattern pattern) {
         if (source.length() > 65536) throw new TemplateParseException("Template exceeds 65536 characters");
         String token;
         var lower = source.toLowerCase(Locale.ROOT);
@@ -245,6 +258,7 @@ public final class Lexel<P> {
             }
             var kind = source.substring(start,i).toLowerCase(Locale.ROOT);
             int argument = ++i;
+            int format = -1;
             int depth = 1;
             char string = 0;
             while (i < source.length() && depth > 0) {
@@ -254,12 +268,16 @@ public final class Lexel<P> {
                 else if (ch == '"' || ch == '\'') string = ch;
                 else if (ch == '[' && ++depth > 64) throw new TemplateParseException("Placeholder nesting at " + start);
                 else if (ch == ']') depth--;
+                else if (ch == '|' && depth == 1 && format < 0 && source.startsWith(FORMAT_SUFFIX, i - 1)) {
+                    format = i - 1;
+                }
             }
             if (depth != 0 || tag) throw new TemplateParseException("Unsupported or unterminated placeholder at " + (start-1) + " in " + source);
-            var arg = source.substring(argument,i-1).replace("\\]", "]").replace("\\[", "[");
+            var arg = source.substring(argument, format < 0 ? i - 1 : format).replace("\\]", "]").replace("\\[", "[");
             rewritten.append('<').append(prefix).append(parts.size()).append('>');
             try {
-                var resolver = resolve(kind, arg);
+                var override = format < 0 ? null : inlinePattern(source, format + FORMAT_SUFFIX.length(), i - 1);
+                var resolver = resolve(kind, arg, override);
                 var location = kind + ":" + arg + " at " + (start - 1);
                 parts.add(session -> {
                     try { return resolver.apply(session); }
@@ -292,17 +310,37 @@ public final class Lexel<P> {
         };
     }
 
-    private Function<Session,Component> resolve(String kind,String argument) {
+    private static NumberPattern inlinePattern(String source, int start, int end) {
+        if (end - start < 2 || source.charAt(start) != '"' || source.charAt(end - 1) != '"') {
+            throw new IllegalArgumentException("Expected a double-quoted number format");
+        }
+        var pattern = new StringBuilder(end - start - 2);
+        for (int i = start + 1; i < end - 1; i++) {
+            char ch = source.charAt(i);
+            if (ch == '"') throw new IllegalArgumentException("Unescaped quote in number format");
+            if (ch == '\\') {
+                if (++i >= end - 1) throw new IllegalArgumentException("Incomplete escape in number format");
+                ch = source.charAt(i);
+                if (ch != '\\' && ch != '"') throw new IllegalArgumentException("Invalid escape in number format");
+            }
+            pattern.append(ch);
+        }
+        return new NumberPattern(pattern.toString());
+    }
+
+    private Function<Session, Component> resolve(String kind, String argument, @Nullable NumberPattern override) {
         return switch (kind) {
             case "context" -> session -> {
                 var value = session.context.get(argument);
-                if (value instanceof ComponentLike component) return component.asComponent();
-                if (value instanceof Number number) return session.number(number);
+                if (override == null && value instanceof ComponentLike component) return component.asComponent();
+                if (value instanceof Number number) return session.number(number, override);
+                if (override != null) throw new TemplateRenderException("Expected a numeric context value " + argument);
                 if (value instanceof String || value instanceof Boolean || value instanceof Character)
                     return Component.text(value.toString());
                 throw new TemplateRenderException("Missing or unsupported context value " + argument);
             };
             case "dict" -> {
+                if (override != null) throw new IllegalArgumentException("Number format requires a numeric placeholder");
                 if (!keys.contains(argument)) throw new IllegalArgumentException("Unknown dictionary key " + argument);
                 yield session -> session.reference(argument);
             }
@@ -310,7 +348,7 @@ public final class Lexel<P> {
                 var expression = Molang.compile(argument, options.queries);
                 yield session -> {
                     float result = expression.apply(session.player, session.context);
-                    if (session.numberFormat != null) return session.number(result);
+                    if (override != null || session.numberFormat != null) return session.number(result, override);
                     var text = result == 0 ? "0"
                         : new BigDecimal(Float.toString(result)).stripTrailingZeros().toPlainString();
                     return Component.text(text);
@@ -321,8 +359,9 @@ public final class Lexel<P> {
                 var numeric = options.numericPlaceholders.get(kind);
                 if (numeric != null) {
                     var callback = Objects.requireNonNull(numeric.compile(argument));
-                    yield session -> session.number(Objects.requireNonNull(callback.apply(session.player, session.context)));
+                    yield session -> session.number(Objects.requireNonNull(callback.apply(session.player, session.context)), override);
                 }
+                if (override != null) throw new IllegalArgumentException("Number format requires a numeric placeholder");
                 var resolver = options.placeholders.get(kind);
                 if (resolver == null) throw new IllegalArgumentException("Unknown placeholder " + kind);
                 var template = Objects.requireNonNull(resolver.compile(argument));

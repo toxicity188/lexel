@@ -85,4 +85,38 @@ public class BindingTest {
         assertThrows(RuntimeException.class, () -> yaml.fromYaml("value: hi\nnumber-format: 3", yamlType));
         assertThrows(RuntimeException.class, () -> json.fromJson("{\"value\":\"hi\",\"number-format\":3}", jsonType));
     }
+
+    @Test
+    void sourceDefinitionsRoundTripWithCanonicalFieldNames() {
+        var source = new ComponentDefinition("[context:amount]", Map.of(
+            "de_DE", new io.github.toxicity188.lexel.config.LocalizedDefinition("[context:amount]", "0.0%"),
+            "en", new io.github.toxicity188.lexel.config.LocalizedDefinition("Amount: [context:amount]")
+        ), "#,##0.00");
+        var yaml = LexelGaml.registerDefinitions(new GamlBuilder().coerceScalars()).create();
+        var json = LexelGson.registerDefinitions(new GsonBuilder().serializeNulls()).create();
+        var yamlText = yaml.toYaml(source);
+        var jsonText = json.toJson(source);
+        assertTrue(yamlText.contains("number-format:"));
+        assertTrue(jsonText.contains("\"number-format\":"));
+        assertFalse(yamlText.contains("numberFormat"));
+        assertFalse(jsonText.contains("numberFormat"));
+        assertEquals(source, yaml.fromYaml(yamlText, ComponentDefinition.class));
+        assertEquals(source, json.fromJson(jsonText, ComponentDefinition.class));
+
+        var shorthand = new ComponentDefinition("hello");
+        assertEquals(shorthand, yaml.fromYaml("hello", ComponentDefinition.class));
+        assertEquals(shorthand, json.fromJson("\"hello\"", ComponentDefinition.class));
+        assertEquals(shorthand, yaml.fromYaml("value: hello\nlang: null\nnumber-format: null", ComponentDefinition.class));
+        assertEquals(shorthand, json.fromJson("""
+            {"value":"hello","lang":null,"number-format":null}
+            """, ComponentDefinition.class));
+        for (var entry : List.of("value: true", "value: null", "value: hi\nnumber-format: 3",
+            "value: hi\nlang:\n  en: null", "value: hi\nlang:\n  en: {value: hi, extra: 4}")) {
+            assertThrows(RuntimeException.class, () -> yaml.fromYaml(entry, ComponentDefinition.class));
+        }
+        for (var entry : List.of("{\"value\":true}", "{\"value\":null}", "{\"value\":\"hi\",\"number-format\":3}",
+            "{\"value\":\"hi\",\"lang\":{\"en\":null}}", "{\"value\":\"hi\",\"lang\":{\"en\":{\"value\":\"hi\",\"extra\":4}}}")) {
+            assertThrows(RuntimeException.class, () -> json.fromJson(entry, ComponentDefinition.class));
+        }
+    }
 }

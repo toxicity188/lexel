@@ -18,7 +18,10 @@ repositories {
     maven("https://repo.redlance.org/public")
 }
 java { toolchain.languageVersion.set(JavaLanguageVersion.of(25)) }
-dependencies { implementation("io.github.toxicity188.lexel:lexel-gson:$lexelVersion") }
+dependencies {
+    implementation("io.github.toxicity188.lexel:lexel-gaml:$lexelVersion")
+    implementation("io.github.toxicity188.lexel:lexel-gson:$lexelVersion")
+}
 application { mainClass.set("Example") }
 
 val prepareRepository = tasks.register<Sync>("prepareRepository") {

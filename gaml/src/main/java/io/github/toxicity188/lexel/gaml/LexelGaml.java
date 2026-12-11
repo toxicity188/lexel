@@ -7,16 +7,28 @@
 
 package io.github.toxicity188.lexel.gaml;
 
-import io.github.toxicity188.lexel.*;
-import io.github.toxicity188.lexel.config.*;
-import java.util.*;
-import io.github.toxicity188.gaml.*;
-import io.github.toxicity188.gaml.adapter.*;
-import io.github.toxicity188.gaml.tree.*;
+import io.github.toxicity188.gaml.GamlBuilder;
+import io.github.toxicity188.gaml.adapter.YamlDeserializer;
+import io.github.toxicity188.gaml.adapter.YamlSerializer;
+import io.github.toxicity188.gaml.annotation.SerializedName;
+import io.github.toxicity188.gaml.annotation.YamlNullable;
 import io.github.toxicity188.gaml.reflect.TypeToken;
+import io.github.toxicity188.gaml.tree.YamlElement;
+import io.github.toxicity188.gaml.tree.YamlMapping;
+import io.github.toxicity188.gaml.tree.YamlNull;
+import io.github.toxicity188.gaml.tree.YamlScalar;
+import io.github.toxicity188.lexel.ComponentTemplate;
+import io.github.toxicity188.lexel.Lexel;
+import io.github.toxicity188.lexel.config.ComponentDefinition;
+import io.github.toxicity188.lexel.config.LocalizedDefinition;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Provides YAML deserializers for source definitions and executable templates. Load dictionary
+ * Provides YAML adapters for source definitions and deserializers for executable templates. Load dictionary
  * definitions before creating the engine, then register template adapters against that engine. The
  * binder handles explicit nulls. Duplicate input names that the binder has already overwritten are
  * outside the tree adapters' view.
@@ -24,40 +36,70 @@ import io.github.toxicity188.gaml.reflect.TypeToken;
  * @since 1.0.0
  */
 public final class LexelGaml {
+    private static final Set<String> DEFINITION_FIELDS = Set.of("value", "lang", "number-format");
+    private static final Set<String> TRANSLATION_FIELDS = Set.of("value", "number-format");
+
     private LexelGaml() {}
 
-    private static Map<String,YamlElement> fields(YamlElement node) {
-        if (node instanceof YamlMapping mapping)
-            return mapping.entries();
+    private record RawDefinition(
+        @SerializedName("value") String value,
+        @SerializedName("lang") @YamlNullable @Nullable Map<String, RawTranslation> lang,
+        @SerializedName("number-format") @YamlNullable @Nullable String numberFormat
+    ) {
+        ComponentDefinition toDefinition() {
+            var translations = new LinkedHashMap<String, LocalizedDefinition>();
+            if (lang != null) {
+                lang.forEach((tag, translation) ->
+                    translations.put(tag, new LocalizedDefinition(translation.value(), translation.numberFormat())));
+            }
+            return new ComponentDefinition(value, translations, numberFormat);
+        }
+
+        static RawDefinition from(ComponentDefinition definition) {
+            var translations = new LinkedHashMap<String, RawTranslation>();
+            definition.lang().forEach((tag, translation) ->
+                translations.put(tag, new RawTranslation(translation.value(), translation.numberFormat())));
+            return new RawDefinition(definition.value(), translations, definition.numberFormat());
+        }
+    }
+
+    private record RawTranslation(
+        @SerializedName("value") String value,
+        @SerializedName("number-format") @YamlNullable @Nullable String numberFormat
+    ) {}
+
+    private static Map<String, YamlElement> fields(YamlElement node) {
+        if (node instanceof YamlMapping mapping) return mapping.entries();
         throw new IllegalArgumentException("Expected mapping");
     }
 
-    private static String string(@org.jetbrains.annotations.Nullable YamlElement node) {
-        if (node instanceof YamlScalar scalar && scalar.value() instanceof String value)
-            return value;
-        throw new IllegalArgumentException("Expected string value");
+    private static boolean isString(@Nullable YamlElement node) {
+        return node instanceof YamlScalar scalar && scalar.value() instanceof String;
     }
 
-    private static @org.jetbrains.annotations.Nullable String numberFormat(@org.jetbrains.annotations.Nullable YamlElement node) {
-        return node == null || node instanceof YamlNull ? null : string(node);
+    private static void validateFields(Map<String, YamlElement> fields, String path, Set<String> allowed) {
+        for (var field : fields.keySet()) {
+            if (!allowed.contains(field)) throw new IllegalArgumentException("Unexpected field " + path + field);
+        }
+        if (!isString(fields.get("value"))) throw new IllegalArgumentException("Expected string at " + path + "value");
+        switch (fields.get("number-format")) {
+            case null -> {}
+            case YamlNull ignored -> {}
+            case YamlElement pattern -> {
+                if (!isString(pattern)) throw new IllegalArgumentException("Expected string at " + path + "number-format");
+            }
+        }
     }
 
-    private static ComponentDefinition decode(YamlElement node) {
-        if (node instanceof YamlScalar) return new ComponentDefinition(string(node));
+    private static void validateDefinition(YamlElement node) {
         var fields = fields(node);
-        if (!Set.of("value", "lang", "number-format").containsAll(fields.keySet()))
-            throw new IllegalArgumentException("Unexpected definition field in " + fields.keySet());
-        var translations = new LinkedHashMap<String,LocalizedDefinition>();
+        validateFields(fields, "", DEFINITION_FIELDS);
         switch (fields.get("lang")) {
             case null -> {}
             case YamlNull ignored -> {}
-            case YamlElement lang -> fields(lang).forEach((tag, translation) -> {
-                var entry = fields(translation);
-                if (!Set.of("value", "number-format").containsAll(entry.keySet())) throw new IllegalArgumentException("Unexpected translation field under " + tag);
-                translations.put(tag, new LocalizedDefinition(string(entry.get("value")), numberFormat(entry.get("number-format"))));
-            });
+            case YamlElement lang -> fields(lang).forEach((tag, translation) ->
+                validateFields(fields(translation), "lang." + tag + ".", TRANSLATION_FIELDS));
         }
-        return new ComponentDefinition(string(fields.get("value")), translations, numberFormat(fields.get("number-format")));
     }
 
     /**
@@ -76,9 +118,15 @@ public final class LexelGaml {
      * @since 1.0.0
      */
     public static YamlDeserializer<ComponentDefinition> definitionDeserializer() {
-        return (node,type,context) -> {
-            try { return decode(node); }
-            catch (RuntimeException ex) { throw new IllegalArgumentException("Invalid definition at " + context.path(), ex); }
+        return (node, type, context) -> {
+            try {
+                if (isString(node)) return new ComponentDefinition((String) ((YamlScalar) node).value());
+                validateDefinition(node);
+                RawDefinition raw = context.deserialize(node, RawDefinition.class);
+                return Objects.requireNonNull(raw).toDefinition();
+            } catch (RuntimeException failure) {
+                throw new IllegalArgumentException("Invalid definition at " + context.path(), failure);
+            }
         };
     }
 
@@ -99,11 +147,25 @@ public final class LexelGaml {
      * @since 1.0.0
      */
     public static <P> YamlDeserializer<ComponentTemplate<P>> templateDeserializer(Lexel<P> engine) {
-        return (node,type,context) -> engine.parse(Objects.requireNonNull(definitionDeserializer().deserialize(node,type,context)));
+        return (node,type,context) -> engine.parse(Objects.requireNonNull(definitionDeserializer().deserialize(node, type, context)));
     }
 
     /**
-     * Registers the definition adapter on the supplied builder. Use the resulting binder to load
+     * Creates a serializer that writes source definitions as mappings with canonical field names.
+     * A null definition is written as a YAML null.
+     *
+     * @return a serializer for immutable definition data
+     * @since 1.0.0
+     */
+    public static YamlSerializer<ComponentDefinition> definitionSerializer() {
+        return (definition, type, context) -> {
+            if (definition == null) return new YamlNull();
+            return context.serialize(RawDefinition.from(definition), RawDefinition.class);
+        };
+    }
+
+    /**
+     * Registers the definition serializer and deserializer on the supplied builder. Use the resulting binder to load
      * dictionary definitions before engine creation.
      * {@snippet :
      * var definitions = LexelGaml.registerDefinitions(new GamlBuilder()).create();
@@ -118,7 +180,8 @@ public final class LexelGaml {
      * @since 1.0.0
      */
     public static GamlBuilder registerDefinitions(GamlBuilder builder) {
-        return builder.registerDeserializer(ComponentDefinition.class, definitionDeserializer());
+        return builder.registerDeserializer(ComponentDefinition.class, definitionDeserializer())
+            .registerSerializer(ComponentDefinition.class, definitionSerializer());
     }
 
     /**

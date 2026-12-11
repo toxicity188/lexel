@@ -26,11 +26,13 @@ import org.jetbrains.annotations.Nullable;
  * @since 1.0.0
  */
 public class LexelBuilder<P> {
+    private static final NumberPattern DEFAULT_NUMBER_FORMAT = new NumberPattern("#,##0.##");
+
     MiniMessage mini = MiniMessage.miniMessage();
     LocaleProvider<P> locale = player -> null;
     DictionaryBuilder<P> dictionary = new DictionaryBuilder<>();
     final Map<String, PlaceholderResolver<P>> placeholders = new HashMap<>();
-    @Nullable String numberFormat;
+    @Nullable NumberPattern numberFormat = DEFAULT_NUMBER_FORMAT;
     final Map<String, NumericPlaceholderResolver<P>> numericPlaceholders = new HashMap<>();
     final Map<String, QueryProvider<P>> queries = new HashMap<>();
 
@@ -144,17 +146,17 @@ public class LexelBuilder<P> {
     }
 
     /**
-     * Sets the default non-localized {@link java.text.DecimalFormat} pattern. Definitions and
-     * translations can override it. Formatting uses player locale symbols or {@link Locale#ROOT}.
+     * Sets the default non-localized {@link java.text.DecimalFormat} pattern, initially {@code #,##0.##}.
+     * Definitions, translations, and numeric placeholders can override it. Formatting uses player
+     * locale symbols or {@link Locale#ROOT}.
      *
-     * @param pattern a DecimalFormat pattern, or {@code null} to clear the default
+     * @param pattern a DecimalFormat pattern, or {@code null} to disable the engine default
      * @return this builder
      * @throws IllegalArgumentException if the pattern is blank or invalid
      * @since 1.0.0
      */
     public LexelBuilder<P> numberFormat(@Nullable String pattern) {
-        if (pattern != null) Lexel.decimalFormat(pattern, Locale.ROOT);
-        numberFormat = pattern;
+        numberFormat = pattern == null ? null : new NumberPattern(pattern);
         return this;
     }
 

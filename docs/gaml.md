@@ -1,6 +1,6 @@
 # YAML binding with gaml
 
-Add `io.github.toxicity188.lexel:lexel-gaml` using the [packaging guide](packaging.md). Use `LexelGaml.registerDefinitions(builder)` to load dictionary data, then `LexelGaml.registerTemplates(builder, engine, type)` to bind executable templates. To register adapters directly, use `definitionDeserializer()` and `templateDeserializer(engine)`.
+Add `io.github.toxicity188.lexel:lexel-gaml` using the [packaging guide](packaging.md). Use `LexelGaml.registerDefinitions(builder)` to load dictionary data, then `LexelGaml.registerTemplates(builder, engine, type)` to bind executable templates. To register adapters directly, use `definitionDeserializer()`, `definitionSerializer()` and `templateDeserializer(engine)`.
 
 ## dictionary.yml
 
@@ -86,6 +86,6 @@ Register the exact `ComponentTemplate<User>` type. The same registration covers 
 - Empty strings are valid. Numbers, booleans and null used as `value` are rejected. Quote scalar values that YAML would otherwise read as a different type.
 - Unknown fields such as `langs` and duplicate normalized locale tags are rejected. A translation must be an object. Use `ko: { value: Hello }` inside `lang`.
 
-gaml applies its nullability rules before invoking an adapter. A top-level YAML `null` can bind to a null template. A null nested field follows the field's gaml nullability contract. Mapping errors include the gaml path. The Lexel integration provides deserializers only. Keep the source definitions when you need to save or edit templates.
+gaml applies its nullability rules before invoking an adapter. A top-level YAML `null` can bind to a null template. A null nested field follows the field's gaml nullability contract. Mapping errors include the gaml path. Use the binder from `registerDefinitions` with `toYaml(definition)` to save source definitions, including translations. Executable templates can be loaded with `registerTemplates`.
 
 See the [equivalent JSON example](gson.md) and [locale fallback rules](localization.md).

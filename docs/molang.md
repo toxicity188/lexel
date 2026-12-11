@@ -26,4 +26,4 @@ var override = template.build(player, Context.builder().put("Health", 10).build(
 
 - Source must be nonblank, at most 256 Java string characters and scalar. An opening square bracket is rejected during compilation, including array access such as `q.values[0]`.
 - The interpreter uses an evaluation limit of 4,096. Variables and temporaries are isolated per evaluation. Budget violations and non-finite queries or results fail during rendering.
-- Results use finite float precision. Without a pattern, output uses locale-independent decimal text, such as `10`, `0` for negative zero and `4.5`. Set a [number format](number-format.md) to display the same result with locale-specific symbols and rounding.
+- Results use finite float precision. Without a pattern, output uses locale-independent decimal text, such as `10`, `0` for negative zero and `4.5`. The default pattern is `#,##0.##`. A [number format](number-format.md) can set different rounding, including for an individual expression.

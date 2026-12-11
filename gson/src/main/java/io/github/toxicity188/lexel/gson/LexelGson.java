@@ -7,14 +7,26 @@
 
 package io.github.toxicity188.lexel.gson;
 
-import io.github.toxicity188.lexel.*;
-import io.github.toxicity188.lexel.config.*;
-import java.util.*;
-import com.google.gson.*;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonDeserializer;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import com.google.gson.JsonSerializer;
+import com.google.gson.annotations.SerializedName;
 import com.google.gson.reflect.TypeToken;
+import io.github.toxicity188.lexel.ComponentTemplate;
+import io.github.toxicity188.lexel.Lexel;
+import io.github.toxicity188.lexel.config.ComponentDefinition;
+import io.github.toxicity188.lexel.config.LocalizedDefinition;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Provides JSON deserializers for source definitions and executable templates. Load dictionary
+ * Provides JSON adapters for source definitions and deserializers for executable templates. Load dictionary
  * definitions before creating the engine, then register template adapters against that engine. The
  * binder handles explicit nulls. Duplicate input names that the binder has already overwritten are
  * outside the tree adapters' view.
@@ -22,38 +34,66 @@ import com.google.gson.reflect.TypeToken;
  * @since 1.0.0
  */
 public final class LexelGson {
+    private static final Set<String> DEFINITION_FIELDS = Set.of("value", "lang", "number-format");
+    private static final Set<String> TRANSLATION_FIELDS = Set.of("value", "number-format");
+
     private LexelGson() {}
 
-    private static Map<String,JsonElement> fields(JsonElement node) {
-        if (node.isJsonObject())
-            return node.getAsJsonObject().asMap();
+    private record RawDefinition(
+        @SerializedName("value") String value,
+        @SerializedName("lang") @Nullable Map<String, RawTranslation> lang,
+        @SerializedName("number-format") @Nullable String numberFormat
+    ) {
+        ComponentDefinition toDefinition() {
+            var translations = new LinkedHashMap<String, LocalizedDefinition>();
+            if (lang != null) {
+                lang.forEach((tag, translation) ->
+                    translations.put(tag, new LocalizedDefinition(translation.value(), translation.numberFormat())));
+            }
+            return new ComponentDefinition(value, translations, numberFormat);
+        }
+
+        static RawDefinition from(ComponentDefinition definition) {
+            var translations = new LinkedHashMap<String, RawTranslation>();
+            definition.lang().forEach((tag, translation) ->
+                translations.put(tag, new RawTranslation(translation.value(), translation.numberFormat())));
+            return new RawDefinition(definition.value(), translations, definition.numberFormat());
+        }
+    }
+
+    private record RawTranslation(
+        @SerializedName("value") String value,
+        @SerializedName("number-format") @Nullable String numberFormat
+    ) {}
+
+    private static Map<String, JsonElement> fields(JsonElement node) {
+        if (node instanceof JsonObject mapping) return mapping.asMap();
         throw new IllegalArgumentException("Expected mapping");
     }
 
-    private static String string(@org.jetbrains.annotations.Nullable JsonElement node) {
-        if (node != null && node.isJsonPrimitive() && node.getAsJsonPrimitive().isString())
-            return node.getAsString();
-        throw new IllegalArgumentException("Expected string value");
+    private static boolean isString(@Nullable JsonElement node) {
+        return node instanceof JsonPrimitive primitive && primitive.isString();
     }
 
-    private static @org.jetbrains.annotations.Nullable String numberFormat(@org.jetbrains.annotations.Nullable JsonElement node) {
-        return node == null || node.isJsonNull() ? null : string(node);
+    private static void validateFields(Map<String, JsonElement> fields, String path, Set<String> allowed) {
+        for (var field : fields.keySet()) {
+            if (!allowed.contains(field)) throw new IllegalArgumentException("Unexpected field " + path + field);
+        }
+        if (!isString(fields.get("value"))) throw new IllegalArgumentException("Expected string at " + path + "value");
+        var pattern = fields.get("number-format");
+        if (pattern != null && !pattern.isJsonNull() && !isString(pattern)) {
+            throw new IllegalArgumentException("Expected string at " + path + "number-format");
+        }
     }
 
-    private static ComponentDefinition decode(JsonElement node) {
-        if (node.isJsonPrimitive()) return new ComponentDefinition(string(node));
+    private static void validateDefinition(JsonElement node) {
         var fields = fields(node);
-        if (!Set.of("value", "lang", "number-format").containsAll(fields.keySet()))
-            throw new IllegalArgumentException("Unexpected definition field in " + fields.keySet());
-        var translations = new LinkedHashMap<String,LocalizedDefinition>();
+        validateFields(fields, "", DEFINITION_FIELDS);
         var lang = fields.get("lang");
-        if (lang != null && !lang.isJsonNull())
-            fields(lang).forEach((tag, translation) -> {
-                var entry = fields(translation);
-                if (!Set.of("value", "number-format").containsAll(entry.keySet())) throw new IllegalArgumentException("Unexpected translation field under " + tag);
-                translations.put(tag, new LocalizedDefinition(string(entry.get("value")), numberFormat(entry.get("number-format"))));
-            });
-        return new ComponentDefinition(string(fields.get("value")), translations, numberFormat(fields.get("number-format")));
+        if (lang != null && !lang.isJsonNull()) {
+            fields(lang).forEach((tag, translation) ->
+                validateFields(fields(translation), "lang." + tag + ".", TRANSLATION_FIELDS));
+        }
     }
 
     /**
@@ -73,9 +113,15 @@ public final class LexelGson {
      * @since 1.0.0
      */
     public static JsonDeserializer<ComponentDefinition> definitionDeserializer() {
-        return (node,type,context) -> {
-            try { return decode(node); }
-            catch (RuntimeException ex) { throw new IllegalArgumentException("Invalid definition" , ex); }
+        return (node, type, context) -> {
+            try {
+                if (isString(node)) return new ComponentDefinition(node.getAsString());
+                validateDefinition(node);
+                RawDefinition raw = context.deserialize(node, RawDefinition.class);
+                return Objects.requireNonNull(raw).toDefinition();
+            } catch (RuntimeException failure) {
+                throw new IllegalArgumentException("Invalid definition", failure);
+            }
         };
     }
 
@@ -96,11 +142,21 @@ public final class LexelGson {
      * @since 1.0.0
      */
     public static <P> JsonDeserializer<ComponentTemplate<P>> templateDeserializer(Lexel<P> engine) {
-        return (node,type,context) -> engine.parse(definitionDeserializer().deserialize(node,type,context));
+        return (node,type,context) -> engine.parse(definitionDeserializer().deserialize(node, type, context));
     }
 
     /**
-     * Registers the definition adapter on the supplied builder. Use the resulting binder to load
+     * Creates a serializer that writes source definitions as mappings with canonical field names.
+     *
+     * @return a serializer for immutable definition data
+     * @since 1.0.0
+     */
+    public static JsonSerializer<ComponentDefinition> definitionSerializer() {
+        return (definition, type, context) -> context.serialize(RawDefinition.from(definition), RawDefinition.class);
+    }
+
+    /**
+     * Registers the definition serializer and deserializer on the supplied builder. Use the resulting binder to load
      * dictionary definitions before engine creation.
      * {@snippet :
      * var definitions = LexelGson.registerDefinitions(new GsonBuilder()).create();
@@ -115,7 +171,8 @@ public final class LexelGson {
      * @since 1.0.0
      */
     public static GsonBuilder registerDefinitions(GsonBuilder builder) {
-        return builder.registerTypeAdapter(ComponentDefinition.class, definitionDeserializer());
+        return builder.registerTypeAdapter(ComponentDefinition.class, definitionDeserializer())
+            .registerTypeAdapter(ComponentDefinition.class, definitionSerializer());
     }
 
     /**

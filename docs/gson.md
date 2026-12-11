@@ -1,6 +1,6 @@
 # JSON binding with gson
 
-Add `io.github.toxicity188.lexel:lexel-gson` using the [packaging guide](packaging.md). Use `LexelGson.registerDefinitions(builder)` to load dictionary data, then `LexelGson.registerTemplates(builder, engine, type)` to bind executable templates. To register adapters directly, use `definitionDeserializer()` and `templateDeserializer(engine)`.
+Add `io.github.toxicity188.lexel:lexel-gson` using the [packaging guide](packaging.md). Use `LexelGson.registerDefinitions(builder)` to load dictionary data, then `LexelGson.registerTemplates(builder, engine, type)` to bind executable templates. To register adapters directly, use `definitionDeserializer()`, `definitionSerializer()` and `templateDeserializer(engine)`.
 
 ## dictionary.json
 
@@ -99,6 +99,6 @@ Register the exact `ComponentTemplate<User>` type. The same registration covers 
 - Empty strings are valid. Numbers, booleans and null used as `value` are rejected. Quote scalar values that JSON would otherwise read as a different type.
 - Unknown fields such as `langs` and duplicate normalized locale tags are rejected. A translation must be an object. Use `"ko": {"value": "Hello"}` inside `lang`.
 
-Gson can return Java `null` for a JSON `null` definition or template before invoking an adapter. Validate required fields in your config model. The adapter reads a JSON tree, so its errors may lack the full input path. Duplicate names already collapsed into a `JsonObject` cannot be recovered. The Lexel integration provides deserializers only. Keep the source definitions when you need to save or edit templates.
+Gson can return Java `null` for a JSON `null` definition or template before invoking an adapter. Validate required fields in your config model. The adapter reads a JSON tree, so its errors may lack the full input path. Duplicate names already collapsed into a `JsonObject` cannot be recovered. Use the binder from `registerDefinitions` with `toJson(definition)` to save source definitions, including translations. Executable templates can be loaded with `registerTemplates`.
 
 See the [equivalent YAML example](gaml.md) and [locale fallback rules](localization.md).
