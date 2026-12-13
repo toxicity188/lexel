@@ -22,6 +22,7 @@ Lexel builds Adventure components from MiniMessage, context placeholders, dictio
 - Apply DecimalFormat patterns to typed numbers at render time. Selected translations override their definition, dictionary descendants inherit the active pattern, and the builder supplies the top-level default. Use the resolved player locale or Locale.ROOT.
 - Use module-local annotated wire records for bidirectional definition binding. Default to #,##0.##, with builder null disabling the global default. Inline numeric |format="…" overrides inherited patterns. Clone validated root DecimalFormat prototypes per render and apply locale symbols.
 - Refactor: refactor: clean code style [bukkit/src/main/java/io/github/toxicity188/lexel/bukkit/BukkitLexel.java]
+- Refactor: refactor: buildin placeholders [buildSrc/src/main/kotlin/lexel.library.gradle.kts]
 
 ## Notes
 - Expanded Javadoc across all five modules with 1.0.0 tags, record components, and docs-based examples. JDK Javadoc passed with -Werror for all modules. All 56 snippets compiled; 48 non-platform snippets ran successfully. [core/src/main/java/io/github/toxicity188/lexel/Lexel.java]
