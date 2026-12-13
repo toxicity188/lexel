@@ -16,10 +16,7 @@ The table shows raw template text. In a Java string literal, write a backslash a
 
 ```java
 var engine = Lexel.<String>builder()
-    .registerPlaceholder("echo", argument -> {
-        Component literal = Component.text(argument);
-        return (player, context) -> literal;
-    })
+    .registerPlaceholder("echo", argument -> ComponentTemplate.constant(Component.text(argument)))
     .create();
 
 var template = engine.parse("<bold>[echo:zone:north]</bold>");
@@ -29,6 +26,20 @@ var result = template.build("Kai"); // Bold text "zone:north"
 `PlaceholderResolver<P>.compile(String argument)` runs once per occurrence when the source compiles. Validate argument syntax there. The returned template runs on each render with the current recipient and context. Nested brackets remain argument text. Output enters the message as a component.
 
 `context`, `dict` and `molang` are reserved. Duplicate registrations, including case variants, are rejected. Unknown kinds, unclosed placeholders and bracket nesting beyond 64 levels fail during compilation.
+
+## Register a group
+
+```java
+var builder = Lexel.<Integer>builder()
+    .registerPlaceholders(Map.of("label", key -> ComponentTemplate.constant(Component.text(key))))
+    .registerNumericPlaceholders(Map.of("score", key -> (player, context) -> player))
+    .registerQueries(Map.of("score", (player, context) -> player));
+var result = builder.create().parse("[label:Score] [score:] [molang:q.score]").build(7);
+```
+
+Each call validates the entire map before changing the builder. For one atomic change across all three maps, use `registerAll(placeholders, numericPlaceholders, queries)`. Component and numeric placeholder names share a namespace. Queries have their own namespace. Invalid identifiers, reserved placeholder names, null entries and duplicates within a group or against earlier registrations reject the whole call. Case variants count as duplicates.
+
+The builder copies registrations and retains the callbacks. Mutating the input map later has no effect. Keep builder changes on one thread.
 
 ## MiniMessage positions
 

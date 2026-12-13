@@ -7,6 +7,8 @@
 
 package io.github.toxicity188.lexel.bukkit;
 
+import io.github.toxicity188.lexel.Lexel;
+import io.github.toxicity188.lexel.exception.TemplateParseException;
 import me.clip.placeholderapi.PAPIComponents;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -15,7 +17,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.PluginManager;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class PapiTest {
@@ -31,6 +33,12 @@ class PapiTest {
                 .thenReturn(expansion);
             var engine = BukkitLexel.builder().placeholderAPI().create();
             assertEquals(expansion, engine.parse("[papi:player_name]").build(player).compact());
+            var builder = Lexel.<Player>builder();
+            assertSame(builder, BukkitLexel.registerPlaceholderAPI(builder));
+            assertThrows(IllegalArgumentException.class, () -> BukkitLexel.registerPlaceholderAPI(builder));
+            var standalone = builder.create();
+            assertThrows(TemplateParseException.class, () -> standalone.parse("[player:name]"));
+            assertEquals(expansion, standalone.parse("[papi:player_name]").build(player).compact());
         }
     }
 }

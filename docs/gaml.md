@@ -58,16 +58,19 @@ public class GamlExample {
             new TypeToken<Map<String, ComponentDefinition>>() {});
         var engine = Lexel.<User>builder()
             .localeProvider(User::locale)
-            .dictionary(dictionary -> dictionary.putAll(entries))
+            .dictionary(entries)
             .create();
 
-        var templates = LexelGaml.registerTemplates(new GamlBuilder(), engine,
-            new TypeToken<ComponentTemplate<User>>() {}).create();
+        var templates = LexelGaml.registerTemplates(
+            definitions.newBuilder(),
+            engine,
+            new TypeToken<ComponentTemplate<User>>() {}
+        ).create();
         var messages = templates.fromYaml(Files.readString(Path.of("messages.yml")),
             new TypeToken<Messages<User>>() {});
 
         var user = new User(Locale.KOREA);
-        var context = Context.builder().put("name", "Kai").put("score", 7).build();
+        var context = Context.of(Map.of("name", "Kai", "score", 7));
         List<Component> lobby = messages.groups().get("lobby").stream()
             .map(template -> template.build(user, context))
             .toList();
@@ -76,6 +79,20 @@ public class GamlExample {
 ```
 
 Register the exact `ComponentTemplate<User>` type. The same registration covers nested lists and maps of that type. Use the binder-specific `TypeToken` shown in the imports for both registration and decoding.
+
+## Host adapters
+
+`registerTemplates` works on a fresh builder. It installs a fallback reader for the final `ComponentDefinition` record at hierarchy priority. An exact definition adapter registered before or after this call wins. The template adapter asks the current Gaml context to read each definition, then calls `engine.parse`. Host errors propagate without retrying the default reader.
+
+The example uses `definitions.newBuilder()` to retain the original binder settings. If you supply your own exact definition adapter alongside `registerDefinitions`, register your adapter last among exact adapters. Use `registerDefinitions` for canonical source serialization.
+
+For a host that already supplies definition decoding through a hierarchy adapter or a factory, register only the template reader. This leaves all existing priorities intact and requires a definition reader on the host.
+
+```java
+var type = new TypeToken<ComponentTemplate<User>>() {};
+var builder = definitions.newBuilder();
+builder.registerDeserializer(type, LexelGaml.templateDeserializer(engine));
+```
 
 ## Definition schema and validation
 

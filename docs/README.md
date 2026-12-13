@@ -4,15 +4,15 @@ Lexel compiles MiniMessage and bracket placeholders into a reusable Adventure `C
 
 | Task | Entry point | Guide |
 | --- | --- | --- |
-| Compile and render | `Lexel.parse(...)`, `ComponentTemplate.build(...)` | [Component templates](component-template.md) |
-| Pass render values | `Context.builder()` | [Context](context.md) |
-| Register a custom placeholder | `LexelBuilder.registerPlaceholder(...)` | [Placeholders](placeholders.md) |
+| Compile, combine and render | `Lexel.parse(...)`, `ComponentTemplate.map(...)`, `append(...)`, `build(...)` | [Component templates](component-template.md) |
+| Pass render values | `Context.of(...)`, `Context.builder()`, `merge(...)` | [Context](context.md) |
+| Register placeholders and queries | `LexelBuilder.registerPlaceholder(...)`, `registerAll(...)` | [Placeholders](placeholders.md) |
 | Format numbers at render time | `LexelBuilder.numberFormat(...)`, `number-format` | [Number formatting](number-format.md) |
 | Evaluate an expression | `[molang:...]`, `LexelBuilder.registerQuery(...)` | [MoLang](molang.md) |
 | Reuse named messages | `LexelBuilder.dictionary(...)`, `[dict:key]` | [Dictionary](dictionary.md) |
 | Choose translations | `LocaleProvider<P>`, `ComponentDefinition` | [Localization](localization.md) |
 | Load configuration | `LexelGaml`, `LexelGson` | [YAML](gaml.md), [JSON](gson.md) |
-| Render for a server player | `BukkitLexel.builder()`, `VelocityLexel.builder()` | [Platforms](platforms.md) |
+| Configure a player builder | `BukkitLexel.register(...)`, `VelocityLexel.register(...)` | [Platforms](platforms.md) |
 | Set up dependencies | Maven coordinates and Java requirements | [Packaging](packaging.md) |
 
 ## Lifecycle

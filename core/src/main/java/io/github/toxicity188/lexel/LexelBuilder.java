@@ -7,6 +7,7 @@
 
 package io.github.toxicity188.lexel;
 
+import io.github.toxicity188.lexel.config.ComponentDefinition;
 import io.github.toxicity188.lexel.dictionary.DictionaryBuilder;
 import io.github.toxicity188.lexel.localization.LocaleProvider;
 import io.github.toxicity188.lexel.molang.QueryProvider;
@@ -103,6 +104,21 @@ public class LexelBuilder<P> {
         return this;
     }
 
+    /**
+     * Adds decoded dictionary definitions in iteration order through {@link DictionaryBuilder#putAll}.
+     * Earlier entries remain registered on failure. Compilation waits until {@link #create()}.
+     *
+     * @param definitions the definitions to copy
+     * @return this builder
+     * @throws IllegalArgumentException if a key is already registered
+     * @throws NullPointerException if the map, a key or a definition is null
+     * @since 1.1.0
+     */
+    public LexelBuilder<P> dictionary(Map<String, ComponentDefinition> definitions) {
+        dictionary.putAll(definitions);
+        return this;
+    }
+
     static String name(String key) {
         if (!key.matches("[A-Za-z_][A-Za-z_0-9]*")) throw new IllegalArgumentException("Invalid identifier " + key);
         return key.toLowerCase(Locale.ROOT);
@@ -192,9 +208,96 @@ public class LexelBuilder<P> {
      * @since 1.0.0
      */
     public LexelBuilder<P> registerQuery(String key, QueryProvider<P> provider) {
-        if (queries.putIfAbsent(name(key), Objects.requireNonNull(provider)) != null)
+        if (queries.putIfAbsent(name(key), Objects.requireNonNull(provider)) != null) {
             throw new IllegalArgumentException("Duplicate query " + key);
+        }
         return this;
+    }
+
+    /**
+     * Registers all component placeholders atomically under the rules of {@link #registerPlaceholder}.
+     *
+     * @param resolvers the factories indexed by placeholder name
+     * @return this builder
+     * @throws IllegalArgumentException if a name is invalid, reserved or duplicated
+     * @throws NullPointerException if the map, a key or a factory is null
+     * @since 1.1.0
+     */
+    public LexelBuilder<P> registerPlaceholders(Map<String, ? extends PlaceholderResolver<P>> resolvers) {
+        return registerAll(resolvers, Map.of(), Map.of());
+    }
+
+    /**
+     * Registers all numeric placeholders atomically under the rules of {@link #registerNumericPlaceholder}.
+     *
+     * @param resolvers the numeric factories indexed by placeholder name
+     * @return this builder
+     * @throws IllegalArgumentException if a name is invalid, reserved or duplicated
+     * @throws NullPointerException if the map, a key or a factory is null
+     * @since 1.1.0
+     */
+    public LexelBuilder<P> registerNumericPlaceholders(Map<String, ? extends NumericPlaceholderResolver<P>> resolvers) {
+        return registerAll(Map.of(), resolvers, Map.of());
+    }
+
+    /**
+     * Registers all queries atomically under the rules of {@link #registerQuery}.
+     *
+     * @param providers the callbacks indexed by query name
+     * @return this builder
+     * @throws IllegalArgumentException if a name is invalid or duplicated
+     * @throws NullPointerException if the map, a key or a provider is null
+     * @since 1.1.0
+     */
+    public LexelBuilder<P> registerQueries(Map<String, ? extends QueryProvider<P>> providers) {
+        return registerAll(Map.of(), Map.of(), providers);
+    }
+
+    /**
+     * Adds a group of callbacks without retaining the maps. Component and numeric placeholders
+     * share one namespace. Queries have a separate namespace. All names are case-insensitive.
+     * Validation failure leaves every registry unchanged. The builder remains single-threaded.
+     *
+     * @param components the component placeholder factories
+     * @param numbers the numeric placeholder factories
+     * @param providers the query providers
+     * @return this builder
+     * @throws IllegalArgumentException if a name is invalid, reserved or duplicated
+     * @throws NullPointerException if any map, key or callback is null
+     * @since 1.1.0
+     */
+    public LexelBuilder<P> registerAll(
+        Map<String, ? extends PlaceholderResolver<P>> components,
+        Map<String, ? extends NumericPlaceholderResolver<P>> numbers,
+        Map<String, ? extends QueryProvider<P>> providers
+    ) {
+        var text = normalized(components, "placeholder");
+        var numeric = normalized(numbers, "placeholder");
+        var queriesToAdd = normalized(providers, "query");
+        text.keySet().forEach(this::checkPlaceholderName);
+        for (var key : numeric.keySet()) {
+            checkPlaceholderName(key);
+            if (text.containsKey(key)) throw new IllegalArgumentException("Duplicate placeholder " + key);
+        }
+        for (var key : queriesToAdd.keySet()) {
+            if (queries.containsKey(key)) throw new IllegalArgumentException("Duplicate query " + key);
+        }
+        placeholders.putAll(text);
+        numericPlaceholders.putAll(numeric);
+        queries.putAll(queriesToAdd);
+        return this;
+    }
+
+    private static <T> Map<String, T> normalized(Map<String, T> entries, String kind) {
+        if (entries.isEmpty()) return Map.of();
+        var result = new HashMap<String, T>();
+        entries.forEach((key, value) -> {
+            var name = name(key);
+            if (result.putIfAbsent(name, Objects.requireNonNull(value)) != null) {
+                throw new IllegalArgumentException("Duplicate " + kind + " " + name);
+            }
+        });
+        return result;
     }
 
     LexelBuilder<P> copy() {

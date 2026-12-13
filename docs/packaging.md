@@ -9,8 +9,8 @@ Use the modules your application calls. Both binders and both platform adapters 
 
 ```kotlin
 dependencies {
-    implementation("io.github.toxicity188.lexel:lexel-gaml:1.0.0")
-    implementation("io.github.toxicity188.lexel:lexel-bukkit:1.0.0")
+    implementation("io.github.toxicity188.lexel:lexel-gaml:1.1.0")
+    implementation("io.github.toxicity188.lexel:lexel-bukkit:1.1.0")
 }
 ```
 
@@ -23,9 +23,10 @@ After generating Maven artifacts and metadata, run the isolated consumer from th
 ```sh
 ./gradlew build generatePomFileForMavenPublication generateMetadataFileForMavenPublication
 ./gradlew -p verification/consumer run
+./gradlew -p verification/consumer run -PpomOnly
 ```
 
-The consumer copies the generated files into a private build directory. It resolves lexel-gson and its transitive lexel-core dependency by Maven coordinates. No publication task runs.
+The consumer copies the generated files into a private build directory. It resolves both binders and their transitive core dependency by Maven coordinates. It checks nested templates with host adapters, composition and numeric rendering. No publication task runs.
 
 ## CI and releases
 

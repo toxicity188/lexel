@@ -8,6 +8,7 @@
 package io.github.toxicity188.lexel.context;
 
 import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -45,6 +46,31 @@ public final class ContextBuilder {
     }
 
     /**
+     * Copies all mappings, replacing matching keys after validating the entire map.
+     *
+     * @param entries the mappings to copy
+     * @return this builder
+     * @throws NullPointerException if the map, a key or a value is null
+     * @since 1.1.0
+     */
+    public ContextBuilder putAll(Map<String, ?> entries) {
+        values.putAll(Map.copyOf(entries));
+        return this;
+    }
+
+    /**
+     * Copies the context's mappings, replacing matching keys.
+     *
+     * @param context the context to copy
+     * @return this builder
+     * @throws NullPointerException if the context is null
+     * @since 1.1.0
+     */
+    public ContextBuilder putAll(Context context) {
+        return putAll(context.values());
+    }
+
+    /**
      * Removes the mapping under the exact key, if present.
      * {@snippet :
      * var context = Context.builder().put("score", 7).remove("score").build();
@@ -72,6 +98,6 @@ public final class ContextBuilder {
      * @since 1.0.0
      */
     public Context build() {
-        return new Context(values);
+        return Context.of(values);
     }
 }

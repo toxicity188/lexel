@@ -7,20 +7,118 @@
 
 package io.github.toxicity188.lexel.gaml;
 
-import io.github.toxicity188.gaml.GamlBuilder;
-import io.github.toxicity188.lexel.*;
-import io.github.toxicity188.lexel.config.ComponentDefinition;
-import io.github.toxicity188.lexel.gson.LexelGson;
 import com.google.gson.GsonBuilder;
-
-import java.util.*;
-
+import com.google.gson.JsonDeserializer;
+import io.github.toxicity188.gaml.GamlBuilder;
+import io.github.toxicity188.gaml.adapter.YamlDeserializer;
+import io.github.toxicity188.lexel.ComponentTemplate;
+import io.github.toxicity188.lexel.Lexel;
+import io.github.toxicity188.lexel.config.ComponentDefinition;
+import io.github.toxicity188.lexel.context.Context;
+import io.github.toxicity188.lexel.gson.LexelGson;
+import net.kyori.adventure.text.Component;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class BindingTest {
     public record Messages<P>(Map<String, List<ComponentTemplate<P>>> groups) {}
+
+    @Test
+    void directTemplateRegistrationUsesExistingHierarchyAdapters() {
+        var engine = Lexel.<String>builder().create();
+        var yamlType = new io.github.toxicity188.gaml.reflect.TypeToken<ComponentTemplate<String>>() {};
+        var jsonType = new com.google.gson.reflect.TypeToken<ComponentTemplate<String>>() {};
+        var definition = new ComponentDefinition("[context:name]");
+        YamlDeserializer<ComponentDefinition> yamlAdapter = (node, type, context) -> definition;
+        JsonDeserializer<ComponentDefinition> jsonAdapter = (node, type, context) -> definition;
+        var yaml = new GamlBuilder()
+            .registerTypeHierarchyAdapter(ComponentDefinition.class, yamlAdapter)
+            .registerDeserializer(yamlType, LexelGaml.templateDeserializer(engine))
+            .create();
+        var json = new GsonBuilder()
+            .registerTypeHierarchyAdapter(ComponentDefinition.class, jsonAdapter)
+            .registerTypeAdapter(jsonType.getType(), LexelGson.templateDeserializer(engine))
+            .create();
+        var left = yaml.fromYaml("custom: true", yamlType);
+        var right = json.fromJson("{\"custom\":true}", jsonType);
+        var context = Context.of("name", "Kai");
+        assertNotNull(left);
+        assertEquals(Component.text("Kai"), left.build("p", context).compact());
+        assertEquals(Component.text("Kai"), right.build("p", context).compact());
+    }
+
+    @Test
+    void hostRejectionsDoNotFallBackToShorthand() {
+        var engine = Lexel.<String>builder().create();
+        var yamlType = new io.github.toxicity188.gaml.reflect.TypeToken<ComponentTemplate<String>>() {};
+        var jsonType = new com.google.gson.reflect.TypeToken<ComponentTemplate<String>>() {};
+        var rejected = new IllegalArgumentException("Rejected by host");
+        JsonDeserializer<ComponentDefinition> reject = (node, type, context) -> {
+            throw rejected;
+        };
+        var yaml = LexelGaml.registerDefinitions(new GamlBuilder())
+            .registerDeserializer(ComponentDefinition.class, (node, type, context) -> {
+                throw rejected;
+            });
+        var json = LexelGson.registerDefinitions(new GsonBuilder())
+            .registerTypeAdapter(ComponentDefinition.class, reject);
+        var yamlBinder = LexelGaml.registerTemplates(yaml, engine, yamlType).create();
+        var jsonBinder = LexelGson.registerTemplates(json, engine, jsonType).create();
+        var failure = assertThrows(RuntimeException.class, () -> yamlBinder.fromYaml("hello", yamlType));
+        while (failure.getCause() instanceof RuntimeException cause) {
+            failure = cause;
+        }
+        assertSame(rejected, failure);
+        var jsonFailure = assertThrows(IllegalArgumentException.class, () -> jsonBinder.fromJson("\"hello\"", jsonType));
+        assertSame(rejected, jsonFailure);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void nestedTemplatesUseHostDefinitions(boolean hostFirst) {
+        var engine = Lexel.<String>builder().dictionary(d -> d.put("key", "host")).create();
+        var yaml = new GamlBuilder();
+        var json = new GsonBuilder();
+        YamlDeserializer<ComponentDefinition> yamlAdapter = (node, type, context) -> {
+            assertEquals(ComponentDefinition.class, type);
+            return new ComponentDefinition("[dict:key]");
+        };
+        JsonDeserializer<ComponentDefinition> jsonAdapter = (node, type, context) -> {
+            assertEquals(ComponentDefinition.class, type);
+            return new ComponentDefinition("[dict:key]");
+        };
+        if (hostFirst) {
+            yaml.registerDeserializer(ComponentDefinition.class, yamlAdapter);
+            json.registerTypeAdapter(ComponentDefinition.class, jsonAdapter);
+        }
+        LexelGaml.registerTemplates(yaml, engine, new io.github.toxicity188.gaml.reflect.TypeToken<>() {});
+        LexelGson.registerTemplates(json, engine, new com.google.gson.reflect.TypeToken<>() {});
+        if (!hostFirst) {
+            yaml.registerDeserializer(ComponentDefinition.class, yamlAdapter);
+            json.registerTypeAdapter(ComponentDefinition.class, jsonAdapter);
+        }
+        var left = yaml.create().fromYaml(
+            "groups:\n  hi: [custom]",
+            new io.github.toxicity188.gaml.reflect.TypeToken<Messages<String>>() {}
+        );
+        var right = json.create().fromJson(
+            "{\"groups\":{\"hi\":[\"custom\"]}}",
+            new com.google.gson.reflect.TypeToken<Messages<String>>() {}
+        );
+        assertNotNull(left);
+        assertNotNull(right);
+        assertAll(
+            () -> assertEquals(Component.text("host"), left.groups().get("hi").getFirst().build("p").compact()),
+            () -> assertEquals(Component.text("host"), right.groups().get("hi").getFirst().build("p").compact())
+        );
+    }
 
     @Test
     void genericFields() {
@@ -88,10 +186,11 @@ public class BindingTest {
               "en":{"value":"[context:total]","number-format":null}
             }}
             """, jsonType);
-        var context = io.github.toxicity188.lexel.context.Context.builder().put("total", 1234.5).build();
+        assertNotNull(yamlTemplate);
+        var context = Context.of("total", 1234.5);
         for (var locale : List.of(Locale.US, Locale.GERMANY)) {
             var expected = locale.equals(Locale.US) ? "1,234.50" : "123450,0%";
-            var result = net.kyori.adventure.text.Component.text(expected);
+            var result = Component.text(expected);
             assertEquals(result, yamlTemplate.build(locale, context));
             assertEquals(result, jsonTemplate.build(locale, context));
         }

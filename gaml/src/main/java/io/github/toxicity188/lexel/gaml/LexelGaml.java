@@ -140,11 +140,13 @@ public final class LexelGaml {
 
     /**
      * Creates an adapter that decodes a definition and compiles it against the supplied engine during
-     * deserialization. The resulting template takes its player and context at render time.
+     * deserialization. The binder must supply a {@link ComponentDefinition} deserializer when
+     * registering this adapter directly. Use {@link #registerTemplates} for automatic defaults.
+     * The resulting template takes its player and context at render time.
      * {@snippet :
      * var engine = Lexel.<String>builder().create();
      * var type = new TypeToken<ComponentTemplate<String>>() {};
-     * var builder = new GamlBuilder();
+     * var builder = LexelGaml.registerDefinitions(new GamlBuilder());
      * builder.registerDeserializer(type, LexelGaml.templateDeserializer(engine));
      * var template = builder.create().fromYaml("'Hello [context:name]'", type);
      * }
@@ -152,10 +154,15 @@ public final class LexelGaml {
      * @param <P> the player type accepted by the templates
      * @param engine the engine used to compile decoded definitions
      * @return a deserializer bound to the supplied engine
+     * @throws NullPointerException if the engine is null
      * @since 1.0.0
      */
     public static <P> YamlDeserializer<ComponentTemplate<P>> templateDeserializer(Lexel<P> engine) {
-        return (node, type, context) -> engine.parse(Objects.requireNonNull(definitionDeserializer().deserialize(node, type, context)));
+        Objects.requireNonNull(engine);
+        return (node, type, context) -> {
+            ComponentDefinition definition = context.deserialize(node, ComponentDefinition.class);
+            return engine.parse(Objects.requireNonNull(definition, "Null template definition"));
+        };
     }
 
     /**
@@ -194,7 +201,9 @@ public final class LexelGaml {
 
     /**
      * Registers the template adapter for the exact player-parameterized type. The same registration
-     * applies when that type appears inside nested records, maps, and lists.
+     * applies when that type appears inside nested records, maps, and lists. The binder resolves
+     * definitions using its own adapters. An exact {@link ComponentDefinition} deserializer takes
+     * precedence over the default shorthand and mapping deserializer in either registration order.
      * {@snippet :
      * record Messages<P>(Map<String, List<ComponentTemplate<P>>> groups) {}
      * var engine = Lexel.<String>builder().create();
@@ -211,7 +220,13 @@ public final class LexelGaml {
      * @return the supplied builder
      * @since 1.0.0
      */
-    public static <P> GamlBuilder registerTemplates(GamlBuilder builder, Lexel<P> engine, TypeToken<ComponentTemplate<P>> type) {
-        return builder.registerDeserializer(type, templateDeserializer(engine));
+    public static <P> GamlBuilder registerTemplates(
+        GamlBuilder builder,
+        Lexel<P> engine,
+        TypeToken<ComponentTemplate<P>> type
+    ) {
+        // ComponentDefinition is final. Hierarchy registration gives exact adapters priority.
+        return builder.registerTypeHierarchyAdapter(ComponentDefinition.class, definitionDeserializer())
+            .registerDeserializer(type, templateDeserializer(engine));
     }
 }

@@ -35,17 +35,30 @@ public final class VelocityLexel {
      * @since 1.0.0
      */
     public static LexelBuilder<Player> builder() {
-        return Lexel.<Player>builder().localeProvider(Player::getEffectiveLocale)
-            .registerPlaceholder("player", key -> switch (key) {
-                case "name" -> (p, c) -> Component.text(p.getUsername());
-                case "uuid" -> (p, c) -> Component.text(p.getUniqueId().toString());
-                case "locale" -> (p, c) -> {
-                    var locale = p.getEffectiveLocale();
-                    return Component.text(locale == null ? "" : locale.toLanguageTag());
-                };
-                case "server" -> (p, c) -> Component.text(p.getCurrentServer()
-                    .map(server -> server.getServerInfo().getName()).orElse(""));
-                default -> throw new IllegalArgumentException("Unknown player field " + key);
-            });
+        return register(Lexel.builder());
+    }
+
+    /**
+     * Adds the player placeholder and sets the effective locale provider on an existing builder.
+     * Set a custom locale provider afterwards to override it. A conflict leaves the builder unchanged.
+     *
+     * @param builder the builder to configure
+     * @return the supplied builder
+     * @throws IllegalArgumentException if the player placeholder is already registered
+     * @throws NullPointerException if the builder is null
+     * @since 1.1.0
+     */
+    public static LexelBuilder<Player> register(LexelBuilder<Player> builder) {
+        return builder.registerPlaceholder("player", key -> switch (key) {
+            case "name" -> (player, context) -> Component.text(player.getUsername());
+            case "uuid" -> (player, context) -> Component.text(player.getUniqueId().toString());
+            case "locale" -> (player, context) -> {
+                var locale = player.getEffectiveLocale();
+                return Component.text(locale == null ? "" : locale.toLanguageTag());
+            };
+            case "server" -> (player, context) -> Component.text(player.getCurrentServer()
+                .map(server -> server.getServerInfo().getName()).orElse(""));
+            default -> throw new IllegalArgumentException("Unknown player field " + key);
+        }).localeProvider(Player::getEffectiveLocale);
     }
 }

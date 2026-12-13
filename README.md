@@ -17,7 +17,7 @@ repositories {
 }
 
 dependencies {
-    implementation("io.github.toxicity188.lexel:lexel-core:1.0.0")
+    implementation("io.github.toxicity188.lexel:lexel-core:1.1.0")
 }
 ```
 
@@ -42,7 +42,7 @@ All artifacts use the Maven group `io.github.toxicity188.lexel`. Each adapter ex
 - **Number formatting.** Numbers default to `#,##0.##`. Change the pattern in Java, with `number-format` in YAML or JSON, or on an individual placeholder. See [number formatting](docs/number-format.md).
 - **Numeric expressions.** Use MoLang with numeric or boolean context values and application-supplied query providers. See [MoLang](docs/molang.md) for supported expressions and limits.
 - **Typed configuration.** Load dictionary definitions before creating the engine. Then deserialize template fields, including templates inside nested maps and lists, through [gaml](docs/gaml.md) or [Gson](docs/gson.md).
-- **Platform adapters.** Start with typed Paper or Velocity builders that already know how to resolve player names and locales. See [platforms](docs/platforms.md) for the available fields and supported versions.
+- **Platform adapters.** Start with a typed builder or apply `BukkitLexel.register(builder)` or `VelocityLexel.register(builder)` to your existing player builder. See [platforms](docs/platforms.md) for optional PlaceholderAPI registration and supported versions.
 
 ## Example
 
@@ -78,7 +78,7 @@ public class Example {
     }
 
     private static Component render(ComponentTemplate<User> template, User user, int score) {
-        var context = Context.builder().put("name", user.name()).put("score", score).build();
+        var context = Context.of(Map.of("name", user.name(), "score", score));
         return template.build(user, context);
     }
 }

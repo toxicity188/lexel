@@ -22,7 +22,7 @@ public final class Context {
     private static final Context EMPTY = new Context(Map.of());
     private final Map<String, Object> values;
 
-    Context(Map<String, Object> values) {
+    Context(Map<String, ?> values) {
         this.values = Map.copyOf(values);
     }
 
@@ -38,6 +38,31 @@ public final class Context {
      */
     public static Context empty() {
         return EMPTY;
+    }
+
+    /**
+     * Creates a context containing one mapping.
+     *
+     * @param key the case-sensitive key
+     * @param value the caller-owned value
+     * @return a context with that mapping
+     * @throws NullPointerException if the key or value is null
+     * @since 1.1.0
+     */
+    public static Context of(String key, Object value) {
+        return new Context(Map.of(key, value));
+    }
+
+    /**
+     * Copies mappings without copying the objects they reference.
+     *
+     * @param values the mappings to copy
+     * @return an immutable, shallow snapshot
+     * @throws NullPointerException if the map, a key or a value is null
+     * @since 1.1.0
+     */
+    public static Context of(Map<String, ?> values) {
+        return values.isEmpty() ? empty() : new Context(values);
     }
 
     /**
@@ -65,9 +90,65 @@ public final class Context {
      * @since 1.0.0
      */
     public ContextBuilder toBuilder() {
-        var builder = builder();
-        values.forEach(builder::put);
-        return builder;
+        return builder().putAll(this);
+    }
+
+    /**
+     * Adds or replaces a mapping without modifying this context.
+     *
+     * @param key the case-sensitive key
+     * @param value the caller-owned value
+     * @return the updated snapshot
+     * @throws NullPointerException if the key or value is null
+     * @since 1.1.0
+     */
+    public Context with(String key, Object value) {
+        return toBuilder().put(key, value).build();
+    }
+
+    /**
+     * Removes a mapping without modifying this context.
+     *
+     * @param key the case-sensitive key
+     * @return the updated snapshot, or this context when the key is absent
+     * @throws NullPointerException if the key is null
+     * @since 1.1.0
+     */
+    public Context without(String key) {
+        return contains(key) ? toBuilder().remove(key).build() : this;
+    }
+
+    /**
+     * Combines two snapshots. The supplied context wins on matching keys.
+     *
+     * @param other the mappings to overlay
+     * @return the merged context without modifying either input
+     * @throws NullPointerException if the other context is null
+     * @since 1.1.0
+     */
+    public Context merge(Context other) {
+        if (other.isEmpty()) return this;
+        return isEmpty() ? other : toBuilder().putAll(other).build();
+    }
+
+    /**
+     * Counts the keys in this snapshot.
+     *
+     * @return the number of mappings
+     * @since 1.1.0
+     */
+    public int size() {
+        return values.size();
+    }
+
+    /**
+     * Checks whether the context is empty.
+     *
+     * @return whether this context has no mappings
+     * @since 1.1.0
+     */
+    public boolean isEmpty() {
+        return values.isEmpty();
     }
 
     /**
@@ -134,8 +215,30 @@ public final class Context {
     public <T> @Nullable T get(String key, Class<T> type) {
         var value = get(key);
         if (value == null) return null;
-        if (!type.isInstance(value))
+        if (!type.isInstance(value)) {
             throw new ClassCastException(key + " requires " + type.getName());
+        }
         return type.cast(value);
+    }
+
+    /**
+     * Compares mappings using {@link Map#equals(Object)}. Stored objects retain their own equality semantics.
+     *
+     * @param other the object to compare
+     * @return whether both contexts contain equal mappings
+     * @since 1.1.0
+     */
+    @Override
+    public boolean equals(@Nullable Object other) {
+        return other instanceof Context context && values.equals(context.values);
+    }
+
+    /**
+     * @return the map hash code, which can change when stored objects are mutated
+     * @since 1.1.0
+     */
+    @Override
+    public int hashCode() {
+        return values.hashCode();
     }
 }
