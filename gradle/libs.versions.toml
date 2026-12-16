@@ -13,5 +13,5 @@ velocity = "com.velocitypowered:velocity-api:3.5.0-SNAPSHOT"
 papi = "me.clip:placeholderapi:2.12.3"
 gaml = "io.github.toxicity188.gaml:gaml:1.0.0"
 gson = "com.google.code.gson:gson:2.15.0"
-mockito = "org.mockito:mockito-core:5.23.0"
+mockito = "org.mockito:mockito-core:5.25.0"
 legacy = { module = "net.kyori:adventure-text-serializer-legacy", version.ref = "adventure" }
